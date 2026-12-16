@@ -16,24 +16,60 @@ function makeEye(parent, x, y, z, r, iris, lidMat) {
 }
 function profileR(pts, y) { for (let i = 0; i < pts.length - 1; i++) { const [r0, y0] = pts[i], [r1, y1] = pts[i + 1]; if (y >= y0 && y <= y1) return lerp(r0, r1, (y - y0) / (y1 - y0 || 1)); } return pts[pts.length - 1][0]; }
 
+// Fumetto dei dialoghi: carta chiara, testo grande e scuro, nome del personaggio in una
+// targhetta colorata e una barra che mostra quanto manca. Resta sempre alla stessa distanza
+// di lettura (0,9–1,6 m) e alla stessa grandezza apparente, ovunque sia chi parla.
+const BUBBLE_W = 2048, BUBBLE_H = 1024;
 class Bubble {
   constructor() {
-    this.c = mkCanvas(1024, 420); this.g = this.c.getContext('2d'); this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace;
-    this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, transparent: true, depthTest: true, depthWrite: false, toneMapped: false }));
-    this.sprite.scale.set(0.95, 0.39, 1); this.sprite.renderOrder = 990; this.sprite.visible = false; this.sprite.raycast = () => {}; scene.add(this.sprite);
+    this.c = mkCanvas(BUBBLE_W, BUBBLE_H); this.g = this.c.getContext('2d');
+    this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
+    this.sprite = new THREE.Group(); this.sprite.visible = false; this.sprite.userData.dynamic = true; scene.add(this.sprite);
+    this.mat = new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+    this.card = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mat); this.card.renderOrder = 990; this.card.raycast = () => {}; this.sprite.add(this.card);
+    this.barMat = new THREE.MeshBasicMaterial({ color: 0xc8202c, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, toneMapped: false });
+    this.bar = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.barMat); this.bar.renderOrder = 991; this.bar.raycast = () => {}; this.sprite.add(this.bar);
+    this.aspect = 2; this.pop = 1; this.frac = 1;
   }
   set(name, text, color) {
-    const g = this.g, W = 1024, H = 420; g.clearRect(0, 0, W, H);
-    g.fillStyle = 'rgba(0,0,0,0.25)'; roundRect(g, 18, 22, W - 30, H - 96, 46); g.fill();
-    roundRect(g, 10, 10, W - 30, H - 96, 46); g.fillStyle = '#fffaf0'; g.fill(); g.lineWidth = 10; g.strokeStyle = color; g.stroke();
-    g.beginPath(); g.moveTo(W / 2 - 40, H - 88); g.lineTo(W / 2, H - 14); g.lineTo(W / 2 + 40, H - 88); g.closePath(); g.fillStyle = '#fffaf0'; g.fill(); g.stroke();
-    g.fillStyle = '#fffaf0'; g.fillRect(W / 2 - 34, H - 96, 68, 14);
-    g.fillStyle = color; g.font = `900 46px ${ROUNDF}`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(name, 46, 30);
-    g.fillStyle = '#2a1a14'; let fs = 44; g.font = `700 ${fs}px ${ROUNDF}`;
-    const wrap = () => { const words = text.split(' '), lines = []; let line = ''; for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > W - 110 && line) { lines.push(line); line = w; } else line = t; } if (line) lines.push(line); return lines; };
-    let lines = wrap(); while (lines.length > 4 && fs > 30) { fs -= 3; g.font = `700 ${fs}px ${ROUNDF}`; lines = wrap(); }
-    lines.slice(0, 5).forEach((l, k) => g.fillText(l, 46, 92 + k * (fs + 8)));
-    this.tex.needsUpdate = true;
+    const g = this.g, W = BUBBLE_W, PAD = 96, TW = W - PAD * 2; g.clearRect(0, 0, W, BUBBLE_H);
+    // misura del testo: carattere grande, al massimo 4 righe
+    let fs = 96, lines; const wrap = () => { g.font = `800 ${fs}px ${FONT}`; const out = []; let line = ''; for (const w of String(text).split(/\s+/)) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > TW && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; };
+    lines = wrap(); while (lines.length > 4 && fs > 66) { fs -= 6; lines = wrap(); }
+    const lh = Math.round(fs * 1.2), top = 122, bodyH = Math.max(1, lines.length) * lh, cardH = top + bodyH + 96, H = cardH + 74;
+    // ombra, carta, bordo colorato e codina verso chi parla
+    g.fillStyle = 'rgba(0,0,0,0.28)'; roundRect(g, 22, 30, W - 36, cardH, 70); g.fill();
+    g.fillStyle = '#fffdf6'; roundRect(g, 10, 14, W - 36, cardH, 70); g.fill(); g.lineWidth = 14; g.strokeStyle = color; g.stroke();
+    g.beginPath(); g.moveTo(W / 2 - 70, cardH + 6); g.lineTo(W / 2 - 8, H - 4); g.lineTo(W / 2 + 54, cardH + 6); g.closePath(); g.fillStyle = '#fffdf6'; g.fill(); g.stroke();
+    g.fillStyle = '#fffdf6'; g.fillRect(W / 2 - 62, cardH - 8, 110, 22);
+    // targhetta col nome
+    g.font = `900 64px ${ROUNDF}`; const nw = g.measureText(name).width + 90; g.fillStyle = color; roundRect(g, 54, 40, nw, 92, 46); g.fill();
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(name, 54 + 45, 88);
+    // testo
+    g.fillStyle = '#1d1410'; g.font = `800 ${fs}px ${FONT}`; g.textBaseline = 'top';
+    lines.forEach((l, k) => g.fillText(l, PAD, top + 40 + k * lh));
+    // si usa solo la parte di tela occupata
+    const v = H / BUBBLE_H; this.tex.repeat.set(1, v); this.tex.offset.set(0, 1 - v); this.tex.needsUpdate = true;
+    this.aspect = W / H; this.barFrac = (cardH - 26) / H; this.barMat.color.set(color); this.pop = 0; this.frac = 1;
+  }
+  // pos = punto sopra la testa di chi parla, eye = testa del giocatore
+  place(pos, eye, dt, frac) {
+    const S = this.sprite; S.position.copy(pos);
+    if (eye) {
+      // direzione orizzontale: sopra chi parla, ma mai oltre 22° dal centro dello sguardo
+      const dx = pos.x - eye.x, dz = pos.z - eye.z, hd0 = Math.hypot(dx, dz) || 1, fw = camera.getWorldDirection(_v7);
+      const af = Math.atan2(fw.x, fw.z), ad = Math.atan2(dx, dz); let dl = ad - af; dl = Math.atan2(Math.sin(dl), Math.cos(dl));
+      const want = af + clamp(dl, -0.38, 0.38); if (this.ang === undefined || this.pop < 0.05) this.ang = want;
+      let da = want - this.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); this.ang += da * Math.min(1, dt * 3.5);
+      const dist = Math.hypot(hd0, pos.y - eye.y), d = clamp(dist, 1.1, 1.6), hor = d * hd0 / dist;
+      // altezza comoda: tra 12° sotto e 16° sopra l'orizzonte degli occhi
+      const el = clamp(Math.atan2(pos.y - eye.y, hd0), -0.21, 0.28);
+      S.position.set(eye.x + Math.sin(this.ang) * hor, eye.y + Math.tan(el) * hor, eye.z + Math.cos(this.ang) * hor); S.lookAt(eye.x, eye.y, eye.z);
+      this.pop = Math.min(1, this.pop + dt * 7); const w = 0.74 * d * (0.9 + 0.1 * easeOutBack(this.pop)), h = w / this.aspect;
+      this.card.scale.set(w, h, 1); this.mat.opacity = this.pop;
+      this.frac += (frac - this.frac) * Math.min(1, dt * 8); const full = w * 0.86, bw = full * clamp(this.frac, 0, 1), by = h / 2 - h * this.barFrac;
+      this.bar.scale.set(Math.max(0.0001, bw), w * 0.0085, 1); this.bar.position.set(-full / 2 + bw / 2 - w * 0.008, by, 0.001); this.barMat.opacity = 0.8 * this.pop;
+    }
   }
 }
 
@@ -50,7 +86,7 @@ class Character {
     this.bubble = new Bubble();
   }
   headWorld(out) { return this.head.localToWorld(out.set(0, this.topY, 0)); }
-  say(text, dur) { this.bubble.set(this.name, text, this.color); this.bubble.sprite.visible = true; this.talking = dur; this.useBlips = !voice.speak(this, text); this.blipN = 0; this.blipT = 0; this.gestT = 0; if (/oh oh oh|ho ho|ah ah|ih ih/i.test(text)) this.laughT = 1.8; }
+  say(text, dur) { this.bubble.set(this.name, text, this.color); this.bubble.sprite.visible = true; this.talking = dur; this.talkDur = dur || 1; this.useBlips = !voice.speak(this, text); this.blipN = 0; this.blipT = 0; this.gestT = 0; if (/oh oh oh|ho ho|ah ah|ih ih/i.test(text)) this.laughT = 1.8; }
   hush() { this.bubble.sprite.visible = false; this.talking = 0; }
   placeAt(x, z, yaw) { this.root.position.set(x, 0, z); if (yaw !== undefined) this.root.rotation.y = yaw; this.walk = null; }
   walkTo(x, z, speed = 1.0, cb = null) { this.walk = { x, z, speed, cb }; this.mode = 'walk'; }
@@ -147,7 +183,7 @@ class Character {
     this.blink = Math.max(0, this.blink - dt * 7); const lidA = lerp(this.lidOpen, this.lidClosed, this.blink > 0.5 ? (1 - this.blink) * 2 : this.blink * 2);
     for (const l of this.lids) l.rotation.x = lidA;
     // fumetto sopra la testa
-    if (this.bubble.sprite.visible) { const bp = this.headWorld(this.bubble.sprite.position); bp.y += 0.3; if (head) { _v5.subVectors(head, bp); _v5.y = 0; const d = _v5.length(); if (d > 0.5) bp.addScaledVector(_v5, Math.min(0.35, d * 0.25) / d); } }
+    if (this.bubble.sprite.visible) { const bp = this.headWorld(_v6.set(0, 0, 0)); bp.y += 0.34 * this.scale; this.bubble.place(bp, head || camera.position, dt, this.talking / (this.talkDur || 1)); }
   }
 }
 function buildSanta(c) {

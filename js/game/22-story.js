@@ -86,7 +86,7 @@ function goLiving() {
   game.phase = 'living'; hideAllBubbles(); setProgress(7);
   const P = poseLook(1.0, 1.3, 0.9, 2.6), face = (x, z) => Math.atan2(P.x - x, P.z - z);
   travel('house', P.x, P.z, P.yaw, () => {
-    music.play('silent', 0.24); santa.root.visible = true; if (santa.root.parent !== scene) scene.attach(santa.root); santa.placeAt(1.85, 2.7, face(1.85, 2.7)); santa.mode = 'idle'; santa.seat = null;
+    music.play('silent', 0.24); santa.root.visible = true; if (santa.root.parent !== scene) scene.attach(santa.root); santa.placeAt(2.05, 3.0, face(2.05, 3.0)); santa.mode = 'idle'; santa.seat = null;
     elves.forEach(e => e.root.visible = false); placeElf(7, new V3(0.45, 0, 2.85), face(0.45, 2.85)); placeElf(8, new V3(0.0, 0, 2.5), face(0, 2.5)); placeElf(0, new V3(1.5, 0, 3.15), face(1.5, 3.15));
     game.ate = false; eaters.length || [santa, elves[7], elves[8], elves[0]].forEach(c => giveCookie(c)); eaters.forEach(e => { e.ch.mode = 'eat'; e.on = true; });
     runSeq([...SCRIPT.living, { until: () => game.ate, max: 35, skippable: true }, { wait: 1.2 }, ...SCRIPT.livingAte], () => goYard());

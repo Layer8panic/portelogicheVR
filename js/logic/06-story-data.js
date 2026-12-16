@@ -15,7 +15,7 @@ const STATIONS_CFG = [
     inputs: { A: 1, B: 1 }, desc: { A: 'Sportello sinistro aperto', B: 'Sportello destro aperto' }, build: I => new GateNode('g1', 'NOR', [I.A, I.B]) },
   { key: 'scale', steps: ['Prendi lo SPINOTTO ROSSO sul banco', 'Infilalo in una delle 5 prese del pannello', 'La bilancia prova da sola le 4 combinazioni', 'La tua lampada Y deve fare come la lampada OBIETTIVO'], gate: 'XNOR', title: 'La bilancia dei regali', elf: 5, ang: 30, task: 'Collega il cervello della bilancia: la lampada deve accendersi solo quando i due piatti sono UGUALI.',
     inputs: { A: 0, B: 0 }, desc: { A: 'Pacco sul piatto sinistro', B: 'Pacco sul piatto destro' }, auto: true, plug: true, target: v => v.A === v.B, build: I => new SocketNode('s1', [I.A, I.B]) },
-  { key: 'gate', steps: ['Premi i tasti del pianoforte: abbassato = 1', 'Rispetta le 3 regole qui sotto', 'Quando Y = 1, aspetta 2 secondi senza toccare'], gate: 'NAND', title: 'Il portone del magazzino', elf: 6, ang: 270, task: 'Suona la combinazione e tieni Y a 1 per 2 secondi. A e B diversi, almeno uno tra C e D, MAI A e D insieme!',
+  { key: 'gate', steps: ['Premi i tasti del pianoforte: abbassato = 1', 'Rispetta le 3 regole scritte a destra', 'Quando Y = 1, aspetta 2 secondi senza toccare'], gate: 'NAND', title: 'Il portone del magazzino', elf: 6, ang: 270, task: 'Suona la combinazione e tieni Y a 1 per 2 secondi. A e B diversi, almeno uno tra C e D, MAI A e D insieme!',
     inputs: { A: 0, B: 0, C: 0, D: 0 }, desc: { A: 'Nota La', B: 'Nota Si', C: 'Nota Do', D: 'Nota Re' }, hold: 2.0,
     build: I => new GateNode('g6', 'AND', [new GateNode('g3', 'AND', [new GateNode('g1', 'XOR', [I.A, I.B]), new GateNode('g2', 'OR', [I.C, I.D])]), new GateNode('g5', 'NAND', [I.A, I.D])]) }
 ];

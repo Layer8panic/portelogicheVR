@@ -28,7 +28,8 @@ init(); setupXR(); startIntro();
 const clock = new THREE.Clock(); const _m4c = new THREE.Matrix4(), _euc = new THREE.Euler();
 const errSeen = new Set();
 function safe(tag, fn) { try { fn(); } catch (e) { if (!errSeen.has(tag + e.message)) { errSeen.add(tag + e.message); console.error(tag, e); const el = document.getElementById('err'); if (el && errSeen.size < 6) el.textContent += '⚠ ' + tag + ': ' + e.message + '\n'; } } }
-renderer.setAnimationLoop(() => {
+// un fotogramma del gioco (separato per poter registrare il video di presentazione a passo fisso)
+function mainFrame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   headPos(headPosV); headPos.cur = headPosV; synth.updateListener(camera);
   const touches = [];
@@ -59,7 +60,7 @@ renderer.setAnimationLoop(() => {
   });
   safe('physics', () => {
   for (const p of props) if (p.state === 'held' && p.holder) p.drive(dt);
-  inters.forEach(I => I.syncColliders(dt)); world.step(dt / 2); world.step(dt / 2);
+  inters.forEach(I => I.syncColliders(dt)); if (dt > 1e-4) { world.step(dt / 2); world.step(dt / 2); } physicsGuard();
   for (const p of props) p.update(dt);
   });
   safe('chars', () => {
@@ -95,6 +96,22 @@ renderer.setAnimationLoop(() => {
   bursts.update(dt); snowfall.update(dt, t, headPosV); skyMat.uniforms.uTime.value = t; skyDome.position.copy(headPosV); moon.position.set(headPosV.x - 90, 120, headPosV.z + 160);
   });
   safe('audio', () => { updateAmbience(t); music.update(); syncLights(); });
-  if (!renderer.xr.isPresenting) controls.update();
+  if (window.__cine) window.__cine(dt, t); // telecamera della modalità ripresa (solo per il video)
+  else if (!renderer.xr.isPresenting) { controls.update(); rig.updateMatrixWorld(); camera.lookAt(rig.localToWorld(_v7.copy(controls.target))); } // il bersaglio di OrbitControls è nelle coordinate del rig
   renderer.render(scene, camera);
-});
+}
+renderer.setAnimationLoop(mainFrame);
+
+// sicurezza: se un corpo fisico finisce con valori non validi (NaN) lo si rimette a posto,
+// così un solo urto sbagliato non "contagia" tavoli e oggetti vicini
+let guardWarned = false;
+function physicsGuard() {
+  for (const b of world.bodies) {
+    const ok = Number.isFinite(b.position.x + b.position.y + b.position.z + b.velocity.x + b.velocity.y + b.velocity.z + b.angularVelocity.x + b.angularVelocity.y + b.angularVelocity.z + b.quaternion.w);
+    if (ok) continue;
+    physicsGuard.n = (physicsGuard.n || 0) + 1; if (!guardWarned) { guardWarned = true; console.warn('physicsGuard: corpo non valido', b.id, b.type); }
+    b.velocity.setZero(); b.angularVelocity.setZero(); b.vlambda.setZero(); b.wlambda.setZero(); b.force.setZero(); b.torque.setZero();
+    const p = props.find(q => q.body === b);
+    if (p) { b.quaternion.set(0, 0, 0, 1); if (p.state === 'free' || !Number.isFinite(b.position.x + b.position.y + b.position.z)) p.respawnHome(false); }
+  }
+}

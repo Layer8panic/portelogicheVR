@@ -35,3 +35,6 @@ Caricate dal CDN jsDelivr, nessuna installazione richiesta.
 
 ## Personaggi
 Babbo Natale, gli elfi e le renne sono modelli originali creati con il codice (nessun personaggio protetto da copyright). La renna capofila, *Stella*, porta una lanterna a forma di stella dorata.
+
+## Video di presentazione
+`media/presentazione.mp4` è stato registrato direttamente dal gioco (Chrome senza schermo, 30 fps a passo fisso). Musica: *Cheerful Christmas Time* di Tarush Singhal (CC0) ed effetti di sfx-kit (CC0). Caratteri dei titoli: Poppins (SIL Open Font License).

@@ -29,3 +29,5 @@ const GATE_INFO = {
   XOR: 'OR esclusivo: 1 se gli ingressi sono DIVERSI.', NOR: 'NOT OR: 1 solo se TUTTI gli ingressi sono 0.', XNOR: 'Comparatore: 1 se gli ingressi sono UGUALI.',
   NAND: 'NOT AND: 0 solo se TUTTI gli ingressi sono 1. È la porta "universale".'
 };
+// un colore per porta, uguale su lavagne, blocchi del laboratorio e cartelli
+const GATE_COL = { NOT: 0xff8a3a, AND: 0x3a8aff, OR: 0x22b35e, NAND: 0xa55eea, NOR: 0xe8434f, XOR: 0xe0a800, XNOR: 0x17a589 };

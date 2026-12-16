@@ -80,7 +80,7 @@ class Synth {
   panner(pos, ref = 0.8) { const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1; this.setPos(p, pos); return p; }
   play(name, vol = 1, rate = 1, pos = null) {
     if (!this.ctx || !this.enabled) return;
-    const buf = this.buffers[name]; if (!buf) return;
+    const buf = this.buffers[name]; if (!buf || !Number.isFinite(vol) || !Number.isFinite(rate) || rate <= 0) return;
     const s = this.ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     const g = this.ctx.createGain(); g.gain.value = vol; s.connect(g);
     if (pos) { const p = this.panner(pos); g.connect(p); p.connect(this.master); } else g.connect(this.master);

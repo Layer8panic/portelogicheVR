@@ -98,7 +98,8 @@ function buildHouseExterior() {
   const left = new THREE.Mesh(wallShape(-W, W, H, H_OPEN.left.map(([cz, w, a, b]) => [cz, w, a, b])), MAT_EXTWALL); left.position.x = -W; left.rotation.y = -Math.PI / 2; G.add(left);
   const right = new THREE.Mesh(wallShape(-W, W, H, []), MAT_EXTWALL); right.position.x = W; right.rotation.y = Math.PI / 2; G.add(right);
   for (const [x, z] of [[-W, -W], [W, -W], [-W, W], [W, W]]) addMesh(G, rbox(0.3, H + 0.1, 0.3, 0.06), MAT.white, x, H / 2, z);
-  addMesh(G, rbox(2 * W + 0.4, 0.25, 2 * W + 0.4, 0.08), MAT.stone, 0, 0.1, 0);
+  // zoccolo di pietra: solo una cornice esterna, così non copre il pavimento interno
+  for (const [x, z, sx, sz] of [[0, -W - 0.08, 2 * W + 0.4, 0.24], [0, W + 0.08, 2 * W + 0.4, 0.24], [-W - 0.08, 0, 0.24, 2 * W + 0.4], [W + 0.08, 0, 0.24, 2 * W + 0.4]]) addMesh(G, rbox(sx, 0.3, sz, 0.06), MAT.stone, x, 0.08, z);
   // tetto a capanna con neve spessa e ghiaccioli
   const ridge = 5.5, eave = H + 0.05, span = W + 0.55, slope = Math.atan2(ridge - eave, span), len = Math.hypot(ridge - eave, span) + 0.2;
   for (const s of [-1, 1]) {

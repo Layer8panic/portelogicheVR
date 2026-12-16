@@ -44,7 +44,7 @@ class Prop {
   detach() { if (this.holder) { this.holder.held = null; this.holder = null; } if (this.state === 'socket' && this.socketOwner) this.socketOwner.detach(this); }
   respawnHome(effect = true) {
     if (this.state === 'hidden') return;
-    this.detach(); this.makeDynamic(); this.setPose(this.home.pos, this.home.quat); this.state = 'free'; this.floorT = 0; this.grabCool = 0; this.syncMesh();
+    this.detach(); this.setPose(this.home.pos, this.home.quat); this.makeDynamic(); this.state = 'free'; this.floorT = 0; this.grabCool = 0; this.syncMesh();
     if (this.onRespawn) this.onRespawn(this);
     if (effect) { this.mesh.scale.setScalar(0.05); synth.play('pop', 0.4, 1, this.mesh.position); }
   }

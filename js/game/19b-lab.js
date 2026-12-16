@@ -7,7 +7,7 @@
    lampada (e l'alberello che si accende). Pino spiega ogni porta.
    ========================================================= */
 const LAB_GATES = ['NOT', 'AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR'];
-const LAB_COL = { NOT: 0xff8a3a, AND: 0x3a8aff, OR: 0x2ecc71, NAND: 0xa55eea, NOR: 0xff4d5a, XOR: 0xf7c531, XNOR: 0x1abc9c };
+const LAB_COL = GATE_COL;
 const LAB_TALK = {
   NOT: 'La NOT ha un solo ingresso: usa solo l\'interruttore A. Se A = 0 la lampada si accende, se A = 1 si spegne. Rovescia tutto!',
   AND: 'L\'AND accende la lampada solo se A E B sono tutti e due a 1. Prova le quattro combinazioni con gli interruttori!',
@@ -38,10 +38,10 @@ function buildLab() {
   for (let k = 0; k < 4; k++) addMesh(F, new THREE.SphereGeometry(0.018, 10, 8), MAT.gold, -0.8 + k * 0.53, 0.47, -0.54);
   addStaticBox(4.5, 0.43, -31.17, 1.15, 0.43, 0.31); nav('factory', 3.35, 5.65, -31.47, -30.5);
   // insegna e lavagna luminosa
-  const sign = textSign(['LABORATORIO DELLE PORTE LOGICHE'], 1.95, 0.2, { w: 1536, h: 158 }); sign.position.set(0, 2.62, -1.06); F.add(sign);
-  addMesh(F, rbox(2.02, 1.08, 0.04, 0.03), MAT.gold, 0, 1.93, -1.09);
+  const sign = textSign(['LABORATORIO DELLE PORTE LOGICHE'], 1.95, 0.2, { w: 1536, h: 158 }); sign.position.set(0, 2.38, -1.06); F.add(sign);
+  addMesh(F, rbox(1.72, 0.93, 0.04, 0.03), MAT.gold, 0, 1.76, -1.09);
   lab.c = mkCanvas(1536, 800); lab.g = lab.c.getContext('2d'); lab.tex = new THREE.CanvasTexture(lab.c); lab.tex.colorSpace = THREE.SRGBColorSpace; lab.tex.anisotropy = 8;
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.0), new THREE.MeshBasicMaterial({ map: lab.tex, toneMapped: false })); scr.position.set(0, 1.93, -1.065); scr.userData.dynamic = true; F.add(scr);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.64, 0.855), new THREE.MeshBasicMaterial({ map: lab.tex, toneMapped: false })); scr.position.set(0, 1.76, -1.065); scr.userData.dynamic = true; F.add(scr);
   // interruttori A e B
   lab.swA = new ToggleButton(F, new V3(-0.85, 0.86, -0.62), lab.A, 'Interruttore A'); lab.swB = new ToggleButton(F, new V3(-0.55, 0.86, -0.62), lab.B, 'Interruttore B');
   lab.swA.group.userData.dynamic = lab.swB.group.userData.dynamic = true;
@@ -104,8 +104,8 @@ function labDrawBoard() {
     const col = '#' + LAB_COL[gate].toString(16).padStart(6, '0');
     g.fillStyle = col; g.font = `900 84px ${ROUNDF}`; g.fillText('Porta ' + gate, 50, 80);
     drawGateSymbol(g, gate, 210, 290, 2600, col, 'rgba(255,255,255,0.12)');
-    g.fillStyle = '#ffffff'; g.font = `700 36px ${FONT}`; let yy = 160; const words = GATE_INFO[gate].split(' '); let line = '';
-    for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 380) { g.fillText(line, 420, yy); yy += 46; line = w; } else line = t; } if (line) g.fillText(line, 420, yy);
+    g.fillStyle = '#ffffff'; g.font = `800 42px ${FONT}`; let yy = 170; const words = GATE_INFO[gate].split(' '); let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 440) { g.fillText(line, 420, yy); yy += 54; line = w; } else line = t; } if (line) g.fillText(line, 420, yy);
     g.fillStyle = '#cfe0d5'; g.font = `800 44px ${FONT}`; g.fillText(gate === 'NOT' ? 'Y = NOT A' : `Y = A ${gate} B`, 60, 470);
     g.fillStyle = y ? CSS_TRUE : CSS_FALSE; g.font = `900 64px ${FONT}`; g.fillText(gate === 'NOT' ? `A = ${+A}  →  Y = ${+y}` : `A = ${+A}, B = ${+B}  →  Y = ${+y}`, 60, 550);
     // tabella di verità
@@ -144,7 +144,7 @@ function updateLab(dt, t) {
 // ingresso nel laboratorio (dal menu del docente, dal pulsante finale o dal visore)
 function goLab() {
   hideAllBubbles(); lab.ret = game.endShown || game.phase === 'end' ? -2 : game.stIdx; game.phase = 'travel';
-  const P = lab.frame.localToWorld(new V3(0, 0, 0.1));
+  const P = lab.frame.localToWorld(new V3(0, 0, 0.3));
   travel('factory', P.x, P.z, lab.frame.rotation.y, () => {
     game.phase = 'lab'; game.stIdx = -1; board.group.visible = false; santa.root.visible = false; elves.forEach(e => { e.root.visible = false; });
     const pp = lab.frame.localToWorld(new V3(-1.45, 0, -0.3)); placeElf(8, pp, Math.atan2(P.x - pp.x, P.z - pp.z)); music.play('deck', 0.22);

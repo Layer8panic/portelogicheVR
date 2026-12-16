@@ -4,6 +4,8 @@ Esperienza **WebXR** per **Meta Quest 3 / 3S** (funziona anche su PC) che insegn
 
 ▶ **Gioca:** https://layer8panic.github.io/portelogicheVR/
 
+🎬 **Video di presentazione (60 s):** [media/presentazione.mp4](media/presentazione.mp4)
+
 ## Come si gioca
 - **Nel visore:** apri il link nel browser del Quest, premi **ENTRA IN VR**. Si usano le mani o i controller: afferra, premi pulsanti, gira manopole, apri sportelli. Il joystick sinistro muove, il destro ruota.
 - **Al PC:** trascina gli oggetti con il mouse (rotellina = distanza), clic sui comandi, trascina il vuoto per guardarti intorno. `Invio` = Avanti.
@@ -39,6 +41,7 @@ js/game/              oggetti fisici, dispositivi, lavagna, stazioni, laboratori
 assets/audio/         musiche e effetti (CC0)
 assets/textures/      texture PBR (CC0, Poly Haven)
 docs/GUIDA_DOCENTE.md guida e idee per la lezione
+media/                video di presentazione
 ```
 Gli script sono "classici" e condividono lo stesso spazio globale: l'ordine in `js/load-order.txt` conta. Se una risorsa esterna non si carica, il gioco usa texture e suoni generati dal codice, quindi parte sempre.
 
