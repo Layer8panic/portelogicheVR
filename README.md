@@ -17,6 +17,8 @@ Esperienza **WebXR** per **Meta Quest 3 / 3S** (funziona anche su PC) che insegn
 4. **Salotto** – latte e biscotti per Babbo Natale (si bevono e si mangiano davvero).
 5. **Cortile** – Babbo Natale ti saluta faccia a faccia, sale sulla slitta e decolla con le renne.
 
+Tutti i dialoghi sono **doppiati in italiano**: Babbo Natale ha una voce calda e profonda, ogni elfo una voce sua. Le voci si sentono in 3D dalla bocca di chi parla e la musica si abbassa mentre parlano (pulsante docente *🗣 Voci* per passare ai suoni cantilenati).
+
 ## Pubblicare su GitHub Pages
 1. *Settings → Pages* del repository.
 2. *Source:* **Deploy from a branch**, branch **main**, cartella **/ (root)**.
@@ -42,6 +44,7 @@ assets/audio/         musiche e effetti (CC0)
 assets/textures/      texture PBR (CC0, Poly Haven)
 docs/GUIDA_DOCENTE.md guida e idee per la lezione
 media/                video di presentazione
+tools/voci/           strumenti per rigenerare il doppiaggio
 ```
 Gli script sono "classici" e condividono lo stesso spazio globale: l'ordine in `js/load-order.txt` conta. Se una risorsa esterna non si carica, il gioco usa texture e suoni generati dal codice, quindi parte sempre.
 

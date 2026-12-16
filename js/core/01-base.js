@@ -36,4 +36,4 @@ function vnoise(x, y, z) {
 function fbm(x, y, z, oct = 4) { let a = 0.5, f = 1, s = 0, n = 0; for (let i = 0; i < oct; i++) { s += a * vnoise(x * f, y * f, z * f); n += a; f *= 2.03; a *= 0.5; } return s / n; }
 // rumore "a creste" per venature, pietra e ghiaccio
 function ridged(x, y, z, oct = 4) { let a = 0.5, f = 1, s = 0, n = 0; for (let i = 0; i < oct; i++) { s += a * (1 - Math.abs(vnoise(x * f, y * f, z * f) * 2 - 1)); n += a; f *= 2.1; a *= 0.5; } return s / n; }
-const settings = { smoothMove: true, music: true, voices: 'blip' };
+const settings = { smoothMove: true, music: true, voices: 'dub' };

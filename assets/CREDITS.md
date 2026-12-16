@@ -22,6 +22,12 @@ Se un file non si carica, il gioco usa un carillon sintetizzato in tempo reale (
 
 Se un file non si carica, viene usato il suono sintetizzato equivalente.
 
+## Voci dei personaggi (`assets/audio/voci/`)
+Ogni battuta è stata doppiata in anticipo con **Kokoro-82M** di hexgrad (modello di sintesi vocale neurale, licenza **Apache 2.0**), eseguito in locale con onnxruntime (pacchetto ONNX di sherpa-onnx, Apache 2.0).
+- **Babbo Natale:** voce italiana *im_nicola* fusa con gli stili *em_santa* e *pm_santa*, più lenta e un po' più grave.
+- **Elfi:** ognuno ha una voce sua, ottenuta fondendo *if_sara* e *im_nicola* (e, in piccola parte, altri stili Kokoro) con altezza e velocità diverse.
+La trascrizione fonetica italiana è scritta apposta per il progetto (`tools/voci/`). Le voci sono sintetiche: non sono registrazioni di persone reali.
+
 ## Texture (`assets/textures/`)
 Fonte: [Poly Haven](https://polyhaven.com) – tutte CC0 (copiate dai mirror CC0 di *zuujis-cc0*), ridimensionate a 1024 px (alcune normal map a 512 px).
 
@@ -37,4 +43,4 @@ Caricate dal CDN jsDelivr, nessuna installazione richiesta.
 Babbo Natale, gli elfi e le renne sono modelli originali creati con il codice (nessun personaggio protetto da copyright). La renna capofila, *Stella*, porta una lanterna a forma di stella dorata.
 
 ## Video di presentazione
-`media/presentazione.mp4` è stato registrato direttamente dal gioco (Chrome senza schermo, 30 fps a passo fisso). Musica: *Cheerful Christmas Time* di Tarush Singhal (CC0) ed effetti di sfx-kit (CC0). Caratteri dei titoli: Poppins (SIL Open Font License).
+`media/presentazione.mp4` è stato registrato direttamente dal gioco (Chrome senza schermo, 30 fps a passo fisso). L'audio è quello del gioco: voci doppiate, effetti e brani registrati nei tempi in cui il gioco li suona (tutti CC0 o Apache 2.0, vedi sopra). Caratteri dei titoli: Poppins (SIL Open Font License).
