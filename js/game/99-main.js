@@ -17,7 +17,7 @@ function init() {
   labBtn = new FloatButton('LABORATORIO 🧪', 0x3a8aff, () => goLab()); labBtn.hide(); labBtn.side = 0.15; restartBtn.side = -0.15;
   contBtn = new FloatButton('CONTINUA ▶', 0x1fbf5a, () => leaveLab()); contBtn.hide();
   stations.forEach(s => s.reset());
-  ASSETS.applyTextures();
+  ASSETS.applyTextures(); ASSETS.loadEnv();
   bakeStatic(houseGroup); bakeStatic(houseExt); bakeStatic(yardGroup); bakeStatic(factoryGroup);
   [houseGroup, houseExt, yardGroup, factoryGroup].forEach(g => g.visible = true); try { renderer.compile(scene, camera); } catch (e) { /* opzionale */ }
   setArea('house');

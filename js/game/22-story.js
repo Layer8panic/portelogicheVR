@@ -43,6 +43,7 @@ function setArea(a) {
   assignLights(a === 'factory' ? factoryLights : houseLights);
   props.forEach(p => { if (p.state !== 'hidden') p.mesh.visible = (p.area === 'factory') === (a === 'factory'); });
   hinges.forEach(h => { h.group.visible = a === 'factory'; });
+  if (ASSETS.envFor) ASSETS.envFor(a);
   board.group.visible = a === 'factory';
 }
 const poseLook = (x, z, tx, tz) => ({ x, z, yaw: Math.atan2(-(tx - x), -(tz - z)) });

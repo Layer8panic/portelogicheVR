@@ -37,7 +37,21 @@ const ASSETS = {
       if (color !== null) m.color.setHex(color); m.needsUpdate = true;
     }
   },
+  // luce ambiente fotografica (HDRI Poly Haven): riflessi veri su oro, metallo, vetro e vernici
+  env: { base: null },
+  loadEnv() {
+    if (typeof RGBELoader === 'undefined') return;
+    this.env.base = scene.environment; const ld = new RGBELoader();
+    for (const [k, f] of [['house', 'fireplace_1k'], ['factory', 'carpentry_shop_01_1k']]) {
+      ld.load(this.base + 'env/' + f + '.hdr', t => { t.mapping = THREE.EquirectangularReflectionMapping; this.env[k] = pmrem.fromEquirectangular(t).texture; t.dispose(); this.envFor(game.area); }, undefined, () => {});
+    }
+  },
+  envFor(area) {
+    const e = this.env, t = area === 'factory' ? e.factory : area === 'yard' ? null : e.house;
+    scene.environment = t || e.base || scene.environment; scene.environmentIntensity = t ? (area === 'factory' ? 0.55 : 0.6) : 0.3;
+  },
   applyTextures() {
+    this.dress([MAT.wood], 'fine_grained_wood', { repeat: [1, 1], rough: true, color: 0xfff4e6 });
     this.dress([MAT.floor], 'herringbone_parquet', { repeat: [4, 4], rough: true, color: 0xffffff });
     this.dress([MAT.factoryFloor], 'wood_floor_worn', { repeat: [8, 7], rough: true, color: 0xfff2e0 });
     this.dress([factoryFx.brickMat], 'red_brick_03', { repeat: [0.5, 0.5], color: 0xffffff });

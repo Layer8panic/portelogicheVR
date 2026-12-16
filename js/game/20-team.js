@@ -6,7 +6,7 @@ const TEAM_X = -2.6;
 const team = { group: new THREE.Group(), deer: [], sleigh: null, state: 'parked', s: 0, v: 0, curve: null, trail: null };
 function buildTeam() {
   const T = team.group; T.position.set(TEAM_X, 0, 10); T.userData.dynamic = true; scene.add(T);
-  team.sleigh = buildSleigh(); T.add(team.sleigh);
+  team.sleigh = buildSleigh(); T.add(team.sleigh); team.sleighBlob = blobAt(T, 0, 0.006, 0, 1.6, 2.6);
   team.curve = new THREE.CatmullRomCurve3([[0, 0, 10], [0, 0, 18], [0, 0.6, 25], [1, 4, 34], [8, 11, 44], [24, 19, 46], [40, 27, 28], [42, 35, -6], [18, 42, -34], [-28, 50, -46], [-90, 62, -30]].map(([x, y, z]) => new V3(x + TEAM_X, y, z)));
   { const n = 500, p = new Float32Array(n * 3).fill(-200); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); team.trail = new THREE.Points(g, new THREE.PointsMaterial({ map: TEX.sparkle, size: 0.25, color: 0xffe08a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); team.trail.frustumCulled = false; scene.add(team.trail); team.trailI = 0; team.trailLife = new Float32Array(n); team.trailVel = new Float32Array(n * 3); }
   const place = proto => {
@@ -20,7 +20,7 @@ function buildTeam() {
 }
 team.takeoff = function () { if (!santa.seat) { const seat = this.sleigh.userData.seat; seat.attach(santa.root); santa.root.position.set(0, 0, 0); santa.root.rotation.set(0, 0, 0); santa.seat = seat; santa.mode = 'sit'; } this.state = 'run'; this.s = 0; this.v = 0; this.bank = 0; this.prevHeading = null; santa.mode = 'sitwave'; music.play('finale', 0.45); synth.play('fanfare', 0.7); synth.play('bell', 0.8, 1, this.group.position); };
 team.reset = function () { this.state = 'parked'; this.s = 0; this.v = 0; this.group.position.set(TEAM_X, 0, 10); this.group.rotation.set(0, 0, 0); this.group.visible = true; };
-team.update = function (dt, t) {
+team.update = function (dt, t) { if (this.sleighBlob) { this.sleighBlob.visible = this.group.position.y < 0.2; this.sleighBlob.position.copy(this.sleigh.position); this.sleighBlob.position.y = 0.01; }
   if (this.state === 'run') {
     this.v = Math.min(16, this.v + dt * (this.v < 4 ? 1.6 : 3.2)); this.s += this.v * dt; const L = this.curve.getLength(), u = Math.min(1, this.s / L);
     this.curve.getPointAt(u, this.group.position); const tan = this.curve.getTangentAt(u, _v4); this.group.lookAt(_v5.copy(this.group.position).add(tan));

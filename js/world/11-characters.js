@@ -84,6 +84,8 @@ class Character {
     this.prevPos = new V3(); this.vel = new V3(); this.acc = new V3(); this.hadPrev = false;
     if (kind === 'santa') buildSanta(this); else buildElf(this, o);
     this.bubble = new Bubble();
+    // ombra morbida di contatto sotto i piedi
+    this.blob = blobAt(this.root, 0, 0.008, 0.02, kind === 'santa' ? 1.0 : 0.62, kind === 'santa' ? 0.9 : 0.56);
   }
   headWorld(out) { return this.head.localToWorld(out.set(0, this.topY, 0)); }
   say(text, dur) { this.bubble.set(this.name, text, this.color); this.bubble.sprite.visible = true; this.talking = dur; this.talkDur = dur || 1; this.useBlips = !voice.speak(this, text); this.blipN = 0; this.blipT = 0; this.gestT = 0; if (/oh oh oh|ho ho|ah ah|ih ih/i.test(text)) this.laughT = 1.8; }
@@ -182,6 +184,7 @@ class Character {
     this.blinkT -= dt; if (this.blinkT <= 0) { this.blink = 1; this.blinkT = rnd(2, 5); }
     this.blink = Math.max(0, this.blink - dt * 7); const lidA = lerp(this.lidOpen, this.lidClosed, this.blink > 0.5 ? (1 - this.blink) * 2 : this.blink * 2);
     for (const l of this.lids) l.rotation.x = lidA;
+    if (this.blob) this.blob.visible = !this.seat;
     // fumetto sopra la testa
     if (this.bubble.sprite.visible) { const bp = this.headWorld(_v6.set(0, 0, 0)); bp.y += 0.34 * this.scale; this.bubble.place(bp, head || camera.position, dt, this.talking / (this.talkDur || 1)); }
   }

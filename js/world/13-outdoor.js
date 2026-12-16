@@ -52,7 +52,7 @@ snowfall.update = function (dt, t, c) {
 const MAT_GROUND = new THREE.MeshStandardMaterial({ color: 0xeef4ff, roughness: 0.8, normalMap: TEX.snowN });
 function buildOutdoor() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, 60, 60), MAT_GROUND); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02;
-  { const p = ground.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y + 20); if (r > 40) p.setZ(i, (fbm(x * 0.02, y * 0.02, 1, 4) - 0.4) * Math.min(1, (r - 40) / 60) * 18); } ground.geometry.computeVertexNormals(); }
+  { const p = ground.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y + 20), wz = -y, fd = Math.hypot(Math.max(0, Math.abs(x) - 15), Math.max(0, -54 - wz, wz + 26)); if (r > 40) p.setZ(i, (fbm(x * 0.02, y * 0.02, 1, 4) - 0.4) * Math.min(1, (r - 40) / 60) * Math.min(1, fd / 25) * 18); } ground.geometry.computeVertexNormals(); }
   outdoor.add(ground);
   // abeti innevati istanziati
   const parts = [], add = (geo, col) => { const c = new THREE.Color(col), n = geo.attributes.position.count, arr = new Float32Array(n * 3); for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(arr, 3)); parts.push(geo.index ? geo.toNonIndexed() : geo); };

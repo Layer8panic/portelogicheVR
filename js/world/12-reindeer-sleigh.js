@@ -23,6 +23,7 @@ class Reindeer {
     this.group = new THREE.Group(); this.lead = !!opts.lead; this.phase = Math.random() * TAU; this.speed = 0; this.gait = 0; this.idleT = rnd(2, 6); this.look = 0; this.lookT = 0;
     const FUR = std(this.lead ? 0x9a6440 : 0x8a5634, 0.85), DARK = std(0x5a3622, 0.85), CREAM = std(0xeadbc0, 0.95), HOOF = std(0x231711, 0.5);
     const B = this.body = new THREE.Group(); B.position.y = 0.92; this.group.add(B);
+    this.blob = blobAt(this.group, 0, 0.006, 0, 0.62, 1.45);
     addMesh(B, new THREE.SphereGeometry(0.27, 28, 20), FUR, 0, 0, 0, 0, 0, 0, 0.9, 0.95, 1.9);
     addMesh(B, new THREE.SphereGeometry(0.25, 24, 18), FUR, 0, 0.02, 0.3, 0, 0, 0, 0.95, 1.05, 1.0);
     addMesh(B, new THREE.SphereGeometry(0.24, 24, 18), FUR, 0, 0.03, -0.32, 0, 0, 0, 0.95, 1.0, 1.0);
@@ -71,6 +72,7 @@ class Reindeer {
   }
   headPos(out) { return this.head.getWorldPosition(out); }
   update(dt, t, speed) {
+    if (this.blob) this.blob.visible = this.group.getWorldPosition(_v3).y < 0.3;
     this.speed = speed; const run = clamp(speed / 3, 0, 1); this.gait += (run - this.gait) * Math.min(1, dt * 3); const g = this.gait;
     const flying = speed > 0.05 && this.group.parent && this.group.parent.position.y > 0.8;
     this.phase += dt * (g > 0.02 ? 9.5 : 0); const p = this.phase;

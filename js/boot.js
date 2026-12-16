@@ -9,10 +9,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
-Object.assign(window, { THREE, CANNON, OrbitControls, XRHandModelFactory, XRControllerModelFactory, RoomEnvironment, mergeGeometries, RoundedBoxGeometry, GLTFLoader });
+Object.assign(window, { THREE, CANNON, OrbitControls, XRHandModelFactory, XRControllerModelFactory, RoomEnvironment, mergeGeometries, RoundedBoxGeometry, GLTFLoader, RGBELoader });
 
-const VERSION = '4.0.0';
+const VERSION = '4.1.0';
 const bar = document.querySelector('#progress i'), label = document.getElementById('loading');
 const loadScript = src => new Promise((ok, ko) => {
   const s = document.createElement('script'); s.src = src + '?v=' + VERSION; s.async = false;

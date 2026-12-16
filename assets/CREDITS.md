@@ -25,7 +25,10 @@ Se un file non si carica, viene usato il suono sintetizzato equivalente.
 ## Texture (`assets/textures/`)
 Fonte: [Poly Haven](https://polyhaven.com) – tutte CC0 (copiate dai mirror CC0 di *zuujis-cc0*), ridimensionate a 1024 px (alcune normal map a 512 px).
 
-`herringbone_parquet`, `wood_floor_worn`, `weathered_plank_siding`, `dark_wood`, `red_brick_03`, `rock_wall_08`, `snow_02`, `velour_velvet`, `knitted_fleece`.
+`herringbone_parquet`, `wood_floor_worn`, `fine_grained_wood` (mobili e banchi), `weathered_plank_siding`, `dark_wood`, `red_brick_03`, `rock_wall_08`, `snow_02`, `velour_velvet`, `knitted_fleece`.
+
+## Luce ambiente (`assets/env/`)
+HDRI di [Poly Haven](https://polyhaven.com) (CC0), 1k: *fireplace* (casa) e *carpentry_shop_01* (fabbrica). Servono solo per i riflessi su oro, metallo, vetro e vernici.
 
 ## Librerie
 - [three.js](https://threejs.org) r170 – licenza MIT
