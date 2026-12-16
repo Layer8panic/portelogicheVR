@@ -95,7 +95,7 @@ function mainFrame() {
   if (game.endShown) { endPanel.material.opacity = Math.min(1, (endPanel.material.opacity || 0) + dt * 0.5); }
   bursts.update(dt); snowfall.update(dt, t, headPosV); skyMat.uniforms.uTime.value = t; skyDome.position.copy(headPosV); moon.position.set(headPosV.x - 90, 120, headPosV.z + 160);
   });
-  safe('audio', () => { voice.update(dt); updateAmbience(t); music.update(); syncLights(); });
+  safe('audio', () => { updateAmbience(t); music.update(); syncLights(); });
   if (window.__cine) window.__cine(dt, t); // telecamera della modalità ripresa (solo per il video)
   else if (!renderer.xr.isPresenting) { controls.update(); rig.updateMatrixWorld(); camera.lookAt(rig.localToWorld(_v7.copy(controls.target))); } // il bersaglio di OrbitControls è nelle coordinate del rig
   renderer.render(scene, camera);

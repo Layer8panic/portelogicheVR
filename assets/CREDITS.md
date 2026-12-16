@@ -22,12 +22,6 @@ Se un file non si carica, il gioco usa un carillon sintetizzato in tempo reale (
 
 Se un file non si carica, viene usato il suono sintetizzato equivalente.
 
-## Voci dei personaggi (`assets/audio/voci/`)
-Ogni battuta è stata doppiata in anticipo con **Kokoro-82M** di hexgrad (modello di sintesi vocale neurale, licenza **Apache 2.0**), eseguito in locale con onnxruntime (pacchetto ONNX di sherpa-onnx, Apache 2.0).
-- **Babbo Natale:** voce italiana *im_nicola* fusa con gli stili *em_santa* e *pm_santa*, più lenta e un po' più grave.
-- **Elfi:** ognuno ha una voce sua, ottenuta fondendo *if_sara* e *im_nicola* (e, in piccola parte, altri stili Kokoro) con altezza e velocità diverse.
-La trascrizione fonetica italiana è scritta apposta per il progetto (`tools/voci/`). Le voci sono sintetiche: non sono registrazioni di persone reali.
-
 ## Texture (`assets/textures/`)
 Fonte: [Poly Haven](https://polyhaven.com) – tutte CC0 (copiate dai mirror CC0 di *zuujis-cc0*), ridimensionate a 1024 px (alcune normal map a 512 px).
 

@@ -189,7 +189,7 @@ document.getElementById('nextBtn').addEventListener('click', () => { synth.init(
 document.getElementById('tidyBtn').addEventListener('click', () => { synth.init(); props.forEach(p => { if (p.state !== 'hidden' && p.state !== 'socket') p.respawnHome(false); }); });
 document.getElementById('audioBtn').addEventListener('click', e => { synth.init(); e.target.textContent = synth.toggle() ? '🔊 Audio' : '🔇 Muto'; music.setVol(music.vol); });
 document.getElementById('musicBtn').addEventListener('click', e => { synth.init(); settings.music = !settings.music; e.target.textContent = settings.music ? '🎵 Musica: sì' : '🎵 Musica: no'; music.setVol(music.vol); });
-document.getElementById('voiceBtn').addEventListener('click', e => { settings.voices = settings.voices === 'dub' ? 'blip' : 'dub'; e.target.textContent = settings.voices === 'dub' ? '🗣 Voci: doppiate' : '🗣 Voci: suoni'; });
+document.getElementById('voiceBtn').addEventListener('click', e => { settings.voices = settings.voices === 'blip' ? 'off' : 'blip'; e.target.textContent = settings.voices === 'blip' ? '🗣 Voci: suoni' : '🗣 Voci: mute'; });
 document.getElementById('moveBtn').addEventListener('click', e => { settings.smoothMove = !settings.smoothMove; e.target.textContent = settings.smoothMove ? '🚶 Fluido: sì' : '🚶 Solo teletrasporto'; });
 document.getElementById('toggleUi').addEventListener('click', () => { const u = document.getElementById('ui'); u.style.display = u.style.display === 'none' ? '' : 'none'; });
 window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });

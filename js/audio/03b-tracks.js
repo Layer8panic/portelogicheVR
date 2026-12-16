@@ -35,7 +35,7 @@ class MusicPlayer {
   update() {
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; this.fb.update();
     const on = settings.music && synth.enabled ? 1 : 0, amb = synth.enabled ? 1 : 0;
-    for (const k in this.els) { const e = this.els[k]; e.v += (e.target - e.v) * Math.min(1, dt * 0.7); e.a.volume = clamp(e.v * this.vol * 1.5 * on * voice.duckV, 0, 1); if (e.target === 0 && e.v < 0.01 && !e.a.paused) e.a.pause(); }
+    for (const k in this.els) { const e = this.els[k]; e.v += (e.target - e.v) * Math.min(1, dt * 0.7); e.a.volume = clamp(e.v * this.vol * 1.5 * on, 0, 1); if (e.target === 0 && e.v < 0.01 && !e.a.paused) e.a.pause(); }
     for (const k in this.amb) { const e = this.amb[k]; e.v += (e.target - e.v) * Math.min(1, dt * 0.6); e.a.volume = clamp(e.v * 0.55 * amb, 0, 1); if (e.target === 0 && e.v < 0.01 && !e.a.paused) e.a.pause(); }
   }
 }

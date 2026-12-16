@@ -5,7 +5,7 @@
 let santa = null; const elves = [];
 function buildCharacters() {
   santa = new Character('santa');
-  ELF_NAMES.forEach((n, k) => elves.push(new Character('elf', { name: n, voice: 'elf' + k, look: k, scale: 0.95 + (k % 3) * 0.05, pitch: 0.85 + (k % 4) * 0.12 })));
+  ELF_NAMES.forEach((n, k) => elves.push(new Character('elf', { name: n, look: k, scale: 0.95 + (k % 3) * 0.05, pitch: 0.85 + (k % 4) * 0.12 })));
 }
 function buildProps() {
   // salotto: biscotti e latte

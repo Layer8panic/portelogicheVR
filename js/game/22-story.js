@@ -4,9 +4,8 @@
    ========================================================= */
 const game = { phase: 'intro', area: 'house', stIdx: -1, queue: [], cur: null, curT: 0, ate: false, onDone: null, endShown: false };
 const whoChar = w => w === 'S' ? santa : elves[w];
-function sayLine(ch, text, anim) { if (!ch) return 5; ch.root.visible = true; const dur = Math.max(clamp(2.2 + text.length * 0.07, 5, 13), voice.duration(ch, text) + 0.9); ch.say(text, dur); if (anim) ch.setMode(anim, dur); return dur; }
-function runSeq(items, onDone) { for (const it of items) if (Array.isArray(it) && typeof it[1] === 'string') try { voice.prefetch(whoChar(it[0]), it[1]); } catch (e) { /* facoltativo */ }
-  game.queue = items.slice(); game.cur = null; game.curT = 0; game.onDone = onDone || null; nextItem(); }
+function sayLine(ch, text, anim) { if (!ch) return 5; ch.root.visible = true; const dur = clamp(2.2 + text.length * 0.07, 5, 13); ch.say(text, dur); if (anim) ch.setMode(anim, dur); return dur; }
+function runSeq(items, onDone) { game.queue = items.slice(); game.cur = null; game.curT = 0; game.onDone = onDone || null; nextItem(); }
 function nextItem() {
   if (game.cur && game.cur.ch) game.cur.ch.hush();
   game.cur = game.queue.shift() || null;

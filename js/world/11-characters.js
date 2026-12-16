@@ -75,7 +75,7 @@ class Bubble {
 
 class Character {
   constructor(kind, o = {}) {
-    this.kind = kind; this.voiceId = o.voice || (kind === 'santa' ? 'santa' : 'elf0'); this.name = o.name || 'Babbo Natale'; this.pitch = o.pitch || 1; this.color = o.color || '#c8202c';
+    this.kind = kind; this.name = o.name || 'Babbo Natale'; this.pitch = o.pitch || 1; this.color = o.color || '#c8202c';
     this.root = new THREE.Group(); this.root.userData.dynamic = true; scene.add(this.root);
     this.mode = 'idle'; this.modeT = 0; this.talking = 0; this.blink = 0; this.blinkT = rnd(1, 4); this.lids = []; this.phase = Math.random() * 10;
     this.walk = null; this.spin = 0; this.hopPrev = 0; this.jingleT = 0; this.blipT = 0; this.turnToPlayer = true; this.seat = null;
@@ -86,8 +86,8 @@ class Character {
     this.bubble = new Bubble();
   }
   headWorld(out) { return this.head.localToWorld(out.set(0, this.topY, 0)); }
-  say(text, dur) { const vd = voice.duration(this, text); if (vd) dur = Math.max(dur || 0, vd + 0.6); this.bubble.set(this.name, text, this.color); this.bubble.sprite.visible = true; this.talking = dur; this.talkDur = dur || 1; this.dubbed = voice.speak(this, text); this.useBlips = !this.dubbed; this.blipN = 0; this.blipT = 0; this.gestT = 0; if (/oh oh oh|ho ho|ah ah|ih ih/i.test(text)) this.laughT = 1.8; }
-  hush() { this.bubble.sprite.visible = false; this.talking = 0; voice.stop(this); this.dubbed = false; }
+  say(text, dur) { this.bubble.set(this.name, text, this.color); this.bubble.sprite.visible = true; this.talking = dur; this.talkDur = dur || 1; this.useBlips = !voice.speak(this, text); this.blipN = 0; this.blipT = 0; this.gestT = 0; if (/oh oh oh|ho ho|ah ah|ih ih/i.test(text)) this.laughT = 1.8; }
+  hush() { this.bubble.sprite.visible = false; this.talking = 0; }
   placeAt(x, z, yaw) { this.root.position.set(x, 0, z); if (yaw !== undefined) this.root.rotation.y = yaw; this.walk = null; }
   walkTo(x, z, speed = 1.0, cb = null) { this.walk = { x, z, speed, cb }; this.mode = 'walk'; }
   setMode(m, dur = 0) { if (m === 'dance' && this.mode !== 'dance') this.danceStyle = (Math.random() * 3) | 0; this.mode = m; this.modeT = dur; this.fid = null; }
@@ -141,7 +141,7 @@ class Character {
         else if (f.type === 'shift') { target.sway = 0.07 * f.dir * u; target.lLx = 0.08 * u * f.dir; target.kR = 0.15 * u; }
         if (f.t >= f.dur) { this.fid = null; this.fidT = rnd(3, 8); } }
     } else this.fid = null;
-    if (this.talking > 0) { this.talking -= dt; if (this.dubbed) { const lv = voice.level(this); this.mouthLv = lerp(this.mouthLv || 0, lv < 0 ? 0 : clamp(lv * 7, 0, 1), Math.min(1, dt * 25)); target.mouth = Math.max(target.mouth, this.mouthLv); } else target.mouth = Math.max(target.mouth, 0.35 + 0.65 * Math.abs(Math.sin(T * 17))); if (m === 'idle' || m === 'talk') {
+    if (this.talking > 0) { this.talking -= dt; target.mouth = Math.max(target.mouth, 0.35 + 0.65 * Math.abs(Math.sin(T * 17))); if (m === 'idle' || m === 'talk') {
         this.gestT -= dt; if (this.gestT <= 0) { this.gest = (this.gest + 1 + ((Math.random() * 3) | 0)) % 4; this.gestT = rnd(1.2, 2.2); }
         const gw = Math.sin(T * 2.3);
         if (this.gest === 0) { target.sRx = -0.55 + 0.3 * gw; target.eR = -0.9 + 0.3 * Math.sin(T * 3.1); }
