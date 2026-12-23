@@ -1,35 +1,35 @@
 # 🎄 Porte Logiche VR – La Fabbrica di Babbo Natale
 
-Esperienza **WebXR** per **Meta Quest 3 / 3S** (funziona anche su PC) che insegna le **porte logiche** giocando: la tempesta ha spento il Grande Albero, e per riaccenderlo bisogna rimettere in moto le sette macchine degli elfi.
+Esperienza **WebXR** per **Meta Quest 3 / 3S** (funziona anche su PC) che insegna le **porte logiche** giocando: è la Vigilia e manca un regalo solo, il cavallino a dondolo di Giulia. Lo costruisce chi gioca, facendolo passare da sette macchine comandate ognuna da una porta logica, e ogni macchina che riparte riaccende un anello del Grande Albero.
 
 ▶ **Gioca:** https://layer8panic.github.io/portelogicheVR/
 
-🎬 Video di 60 secondi (girato con la versione precedente, la 5): [media/presentazione.mp4](media/presentazione.mp4)
+🎬 Video di 60 secondi (girato con la versione 5, prima che le stazioni venissero rifatte): [media/presentazione.mp4](media/presentazione.mp4)
 
 ## Come si gioca
-- **Nel visore:** apri il link nel browser del Quest e premi **ENTRA AL POLO NORD**. Mani o controller, come preferisci: afferra leve, ruote, chiavi e pacchi, premi i pulsanti con le dita. Joystick sinistro per camminare, destro per girarti, tasto `A` per saltare una battuta.
+- **Nel visore:** apri il link nel browser del Quest e premi **ENTRA AL POLO NORD**. Mani o controller, come preferisci: afferra leve, ruote, chiavi e pacchi, premi i pulsanti con le dita. Joystick sinistro per camminare, destro per girarti, tasto `A` per saltare una battuta. A mani nude non serve nessuna levetta: ogni scena ti mette già davanti alla macchina, e girando un palmo verso il viso compaiono tre pulsanti (salta, ripeti, al posto). Si può giocare anche da seduti, la scena si alza da sola quanto basta.
 - **Al PC:** clic sui comandi, trascina gli oggetti, trascina il vuoto per guardarti intorno, rotellina per lo zoom, frecce per camminare. `A` e `B` cambiano gli ingressi, `Invio` salta la battuta.
 
 La storia va avanti da sola: nessun pulsante "Avanti". Solo alla fine si sceglie se ricominciare o giocare nel Laboratorio.
 
 ### Il percorso
 1. **Ufficio di Babbo Natale**: la missione.
-2. **La fabbrica**: sette macchine, dalla porta più semplice alla più difficile. Si gioca spalle al muro, con il Grande Albero sullo sfondo.
+2. **La fabbrica**: una catena di montaggio con sette macchine, dalla porta più semplice alla più difficile, unite dal nastro che gira intorno all'albero. Si gioca spalle al muro, con il Grande Albero sullo sfondo.
 
 | # | Porta | Macchina |
 |---|---|---|
-| 1 | NOT | I lampioni del villaggio (leva del sole) |
-| 2 | AND | La cioccolata calda (due rubinetti) |
-| 3 | OR | Il trenino dei regali (due motori) |
-| 4 | NAND | La macchina dei giocattoli (due sacchi da riempire) |
-| 5 | NOR | La ninna nanna di Stella (tamburo e trombetta) |
-| 6 | XOR | La giostra a due chiavi |
-| 7 | XNOR | La macchina dei guanti |
+| 1 | NOT | Il nastro trasportatore: se il sensore vede un ostacolo si ferma |
+| 2 | AND | L'officina: con legno e vernice il ceppo diventa un cavallino |
+| 3 | OR | Il trenino: porta il cavallino al reparto dolci, basta un motore |
+| 4 | NAND | La macchina dei dolci: si ferma solo con i due sacchi pieni |
+| 5 | NOR | Il controllo qualità: né rotto né sporco |
+| 6 | XOR | L'incarto: un nastro solo, rosso o verde |
+| 7 | XNOR | L'etichetta: stesso simbolo della letterina |
 
    In ogni stazione si provano le combinazioni e la tabella di verità si riempie da sola sulla lavagna. Prima dell'ultima riga un elfo chiede di indovinare il risultato. Ogni macchina riparata riaccende un anello di luci dell'albero.
 3. **Sotto l'albero**: si accende la stella.
 4. **Salotto**: latte e biscotti.
-5. **Cortile**: la slitta parte sotto l'aurora boreale.
+5. **Cortile**: chi gioca mette il regalo nel sacco di Babbo Natale, poi la slitta parte sotto l'aurora boreale.
 6. **Laboratorio**: gioco libero con tutte e sette le porte.
 
 ## Pubblicare su GitHub Pages

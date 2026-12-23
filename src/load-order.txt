@@ -18,6 +18,7 @@ game/15-devices.js
 game/16-board.js
 world/17-house.js
 world/18-factory.js
+game/18b-dono.js
 game/19-stations.js
 game/19b-lab.js
 game/20-team.js

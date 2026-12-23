@@ -167,6 +167,7 @@ class ToyInput extends Device {
   constructor(frame, pos, node, desc, build) {
     super(frame, pos, node); this.body = new THREE.Group(); this.group.add(this.body); addMesh(this.group, new THREE.CylinderGeometry(0.115, 0.13, 0.03, 40), MAT.darkWood, 0, 0.015, 0); addMesh(this.group, new THREE.TorusGeometry(0.122, 0.006, 8, 48), MAT.gold, 0, 0.03, 0, Math.PI / 2); this.anim = build(this.body); this.lampM = lamp(this.group, 0, 0.03, 0.135, 0.016); this.lbl = inputLabel(this.group, node, desc, 0, 0.4, 0); this.t = 0; this.k = 0;
     this.btn = { radius: 0.13, wasInside: false, cool: 0, center: new V3(), getCenter: () => this.group.localToWorld(this.btn.center.set(0, 0.13, 0)), press: () => { if (!this.active() || this.btn.cool > 0) return false; this.btn.cool = 0.45; this.setValue(!this.node.value); return true; }, click: () => this.btn.press() };
+    { const h = addMesh(this.group, new THREE.CylinderGeometry(0.125, 0.125, 0.28, 16), new THREE.MeshBasicMaterial({ visible: false }), 0, 0.14, 0); tagTargets(h, this.btn); } // zona sensibile comoda per mouse e raggio
     tagTargets(this.body, this.btn); pokeables.push(this.btn);
   }
   update(dt) { this.btn.cool = Math.max(0, this.btn.cool - dt); this.k += ((this.node.value ? 1 : 0) - this.k) * Math.min(1, dt * 7); this.t += dt * this.k; this.anim(this.t, this.k); this.body.scale.setScalar(1 + 0.12 * Math.max(0, this.btn.cool - 0.25)); setLamp(this.lampM, this.node.value); this.lbl.update(this.node.value); }

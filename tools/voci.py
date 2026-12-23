@@ -9,7 +9,7 @@ SAY = [('XNOR', 'ics nor'), ('NAND', 'nend'), ('AND', 'end'), ('XOR', 'ics or'),
 def spoken(t):
     for a, b in SAY: t = re.sub(rf'\b{a}\b', b, t)
     for a in ('OPPURE', 'DIVERSI', 'UGUALI'): t = t.replace(a, a.lower())
-    t = t.replace('Ciuf ciuf', 'Ciùf ciùf').replace('Oh oh oh', 'Oh, oh, oh').replace('Shhh', 'Sss').replace('latte E il', 'latte e il').replace('vuol dire E:', 'vuol dire e:').replace('…', '...').replace('Uhm', 'Ehm')
+    t = t.replace('Ciuf ciuf', 'Ciùf ciùf').replace('Oh oh oh', 'Oh, oh, oh').replace('Shhh', 'Sss').replace('legno E la', 'legno e la').replace('vuol dire E:', 'vuol dire e:').replace('…', '...').replace('Uhm', 'Ehm')
     return re.sub(r'\bB\b', 'bi', re.sub(r'\bY\b', 'ìpsilon', t))
 for who, text in json.load(open(sys.argv[1])):
     key = hashlib.md5(f'{who}|{text}'.encode()).hexdigest()[:10]; f = f'{out}/{key}.mp3'; santa = who == 'S'; p = 0.86 if santa else 1.13 + (int(who) % 4) * .05

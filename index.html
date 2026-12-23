@@ -14,7 +14,7 @@
   <button id="vrBtn" class="big" disabled>Caricamento…</button>
   <div class="sec">Come si gioca</div>
   <ul>
-    <li><b>Mani:</b> chiudi la mano (o fai pinza) per afferrare leve, rubinetti, chiavi e pacchi. Pulsanti e strumenti si premono con le dita.</li>
+    <li><b>Mani:</b> chiudi la mano (o fai pinza) per afferrare leve, rubinetti, chiavi e pacchi. Pulsanti e strumenti si premono con le dita. Gira un palmo verso il viso: con l'altra mano puoi saltare o ripetere una battuta, oppure tornare al tuo posto.</li>
     <li><b>Da lontano:</b> punta e fai pinza (o grilletto) per premere o attirare un oggetto; punta il pavimento per teletrasportarti.</li>
     <li><b>Controller:</b> joystick sinistro cammina, destro gira a scatti, <b>A</b> salta la battuta.</li>
     <li><b>La storia va avanti da sola:</b> prova tutte le combinazioni e lascia la macchina accesa.</li>
@@ -40,6 +40,6 @@
   window.addEventListener('error', e => { const el = document.getElementById('err'); if (el) el.textContent += '⚠ ' + (e.message || e) + '\n'; });
   window.addEventListener('unhandledrejection', e => { const el = document.getElementById('err'); if (el) el.textContent += '⚠ ' + (e.reason && e.reason.message || e.reason) + '\n'; });
 </script>
-<script type="module" src="app/app.js?v=6.0.0"></script>
+<script type="module" src="app/app.js?v=7.0.0"></script>
 </body>
 </html>

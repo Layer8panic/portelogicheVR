@@ -7,7 +7,7 @@ function init() {
   buildOutdoor(); buildHouseExterior(); buildYard(); buildHouseInterior(); buildFactory();
   for (let i = 0; i < 7; i++) new Station(i);
   buildLab();
-  board = new Board(); buildTeam(); buildCharacters(); buildProps();
+  board = new Board(); buildTeam(); buildCharacters(); buildProps(); consegna.build(); palm.build();
   { const c = mkCanvas(1536, 640), tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; endPanel = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false })); endPanel.userData.c = c; endPanel.scale.set(15, 6.25, 1); endPanel.visible = false; endPanel.renderOrder = 9; scene.add(endPanel); }
   restartBtn = new FloatButton('RICOMINCIA', 0xff6a5a, () => startIntro()); labBtn = new FloatButton('LABORATORIO', 0x3a8aff, () => goLab()); labBtn.side = 0.17; restartBtn.side = -0.17;
   quizL = new FloatButton('0', 0xff4030, () => quizL.onPick()); quizR = new FloatButton('1', 0x28d060, () => quizR.onPick()); [restartBtn, labBtn, quizL, quizR].forEach(b => b.hide());
@@ -20,7 +20,7 @@ function init() {
   // solo le cose che si muovono proiettano ombre in tempo reale
   const big = o => { if (!LITE) return true; o.geometry.computeBoundingSphere(); return o.geometry.boundingSphere.radius * o.scale.x > 0.1; }; // nel visore i pezzetti non fanno ombra
   const cast = r => r.traverse(o => { if (o.isMesh && big(o) && !(o.material && (o.material.transparent || o.material.userData && o.material.userData.isFur))) { o.castShadow = true; o.receiveShadow = true; } });
-  [santa.root, ...elves.map(e => e.root), ...(LITE ? [] : [team.group]), ...props.map(p => p.mesh), ...stations.map(s => s.dyn)].forEach(cast);
+  [santa.root, ...elves.map(e => e.root), ...(LITE ? [] : [team.group]), ...props.map(p => p.mesh), ...stations.map(s => s.dyn), dono.g].forEach(cast);
   progress(0.9); const vis = [santa.root, ...elves.map(e => e.root), team.group, ...props.map(p => p.mesh), snowfall.points], was = vis.map(o => o.visible); vis.forEach(o => { o.visible = false; });
   for (const a of ['house', 'yard', 'factory']) { setArea(a); captureEnv(a); captureEnv(a); }
   vis.forEach((o, i) => { o.visible = was[i]; });
@@ -48,8 +48,8 @@ function mainFrame() {
   updateLocomotion(dt);
   inters.forEach(I => I.update(dt)); inters.forEach(I => handleInteractor(I, dt));
   if (mouseI.held) { mouseI.vel.subVectors(mouseI.pos, mouseI.last).divideScalar(Math.max(dt, 1e-3)); mouseI.last.copy(mouseI.pos); mouseI.held.onHold(mouseI, dt); }
-  for (const I of inters) if (I.active) for (const tt of I.touch) if (tt.on) touches.push(tt);
-  processTouch(touches); updateRays();
+  for (const I of inters) if (I.active && !I.held) for (const tt of I.touch) if (tt.on) touches.push(tt);
+  palm.update(dt); processTouch(touches); updateRays();
   });
   // storia e stazioni
   safe('story', () => { updateTweens(dt); updateSeq(dt); });
@@ -82,9 +82,9 @@ function mainFrame() {
     magicDoor.sp.forEach(s => { s.userData.ph = (s.userData.ph + dt * 0.3) % 1; const a = s.userData.ph * Math.PI; s.position.set(Math.cos(a) * (0.7 + 0.05 * Math.sin(t * 5 + a * 9)), 1.8 + Math.sin(a) * 0.7, 0.15); s.scale.setScalar(0.06 + 0.06 * magicDoor.power * Math.abs(Math.sin(t * 6 + a * 7))); });
     globeSpin.mesh.rotation.y += globeSpin.w * dt; globeSpin.w *= Math.exp(-0.6 * dt); if (Math.abs(globeSpin.w) < 0.15) globeSpin.w = 0.15 * Math.sign(globeSpin.w || 1);
     const d = new Date(), sec = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + sec / 60, h = (d.getHours() % 12) + m / 60; clockHands.s.rotation.z = -Math.floor(sec) / 60 * TAU; clockHands.m.rotation.z = -m / 60 * TAU; clockHands.h.rotation.z = -h / 12 * TAU;
-    team.update(dt, t);
+    team.update(dt, t); if (game.area === 'yard') consegna.update(dt, t);
   } else {
-    const C = factoryFx.conveyor; C.t += dt * 0.08; const m4 = _m4c, eu = _euc;
+    updateBelt(dt, t); const C = factoryFx.conveyor; C.t += dt * 0.08; const m4 = _m4c, eu = _euc;
     for (let k = 0; k < C.n; k++) { const a = C.t + k / C.n * TAU; m4.compose(_v1.set(Math.cos(a) * 9.3, 5.95 + Math.sin(a * 3 + k) * 0.03, -40 + Math.sin(a) * 9.3), _q1.setFromEuler(eu.set(0, -a, 0)), _v2.set(1, 1, 1)); C.gb.setMatrixAt(k, m4); _v1.y += 0.17; m4.compose(_v1, _q1, _v2); C.rb.setMatrixAt(k, m4); }
     C.gb.instanceMatrix.needsUpdate = true; C.rb.instanceMatrix.needsUpdate = true;
     factoryFx.stars.forEach((s, k) => { s.rotation.y += dt * 0.4; s.position.y = 6.9 + Math.sin(t * 1.2 + k) * 0.08; });

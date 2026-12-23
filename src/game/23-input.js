@@ -30,23 +30,26 @@ const NEEDED = ['wrist', 'middle-finger-phalanx-proximal', ...TIP_JOINTS];
 class Interactor {
   constructor(i) {
     this.i = i; this.pos = new V3(); this.prevPos = new V3(); this.vel = new V3(); this.quat = new Q(); this.active = false; this.isHand = false; this.grab = false; this.wasGrab = false; this.held = null; this.aim = false; this.aimPoint = new V3(); this.aimValid = false; this.aimT = 0;
-    this.fist = false; this.pinch = false; this.pinchMode = false; this.trigger = false; this.wasTrigger = false; this.hadPos = false; this.J = {}; NEEDED.forEach(n => { this.J[n] = new V3(); });
-    this.touch = TIP_JOINTS.map((_, k) => { const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, collisionFilterGroup: G_HAND, collisionFilterMask: G_PROP }); body.addShape(new CANNON.Sphere(0.011)); body.allowSleep = false; body.position.set(0, -10, 0); world.addBody(body); return { pos: new V3(), prev: new V3(), vel: new V3(), r: 0.01, body, index: k === 1, on: false, had: false }; });
+    this.fist = false; this.pinch = false; this.pinchMode = false; this.trigger = false; this.wasTrigger = false; this.hadPos = false; this.pinchPos = new V3(); this.grabT = 9; this.J = {}; NEEDED.forEach(n => { this.J[n] = new V3(); });
+    this.touch = TIP_JOINTS.map((_, k) => { const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, collisionFilterGroup: G_HAND, collisionFilterMask: G_PROP }); body.addShape(new CANNON.Sphere(0.011)); body.allowSleep = false; body.position.set(0, -10, 0); world.addBody(body); return { pos: new V3(), prev: new V3(), vel: new V3(), r: 0.01, body, index: k === 1, hand: i, on: false, had: false }; });
     this.halo = makeHalo(); this.tipMark = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), tipMarkMat); this.tipMark.visible = false; scene.add(this.tipMark);
   }
   update(dt) {
     this.wasGrab = this.grab; this.wasTrigger = this.trigger; this.active = false; this.tipMark.visible = false; this.touch.forEach(t => { t.on = false; });
     const src = renderer.xr.isPresenting ? controllers[this.i].userData.inputSource : null;
-    if (!src) { this.grab = false; this.trigger = false; this.hadPos = false; return; }
+    // se le telecamere perdono la mano per un attimo (vicino alla bocca, una mano davanti all'altra) quello che teneva non cade
+    const lost = () => { this.lostT = (this.lostT || 0) + dt; this.grab = !!(this.held && this.isHand && this.wasGrab && this.lostT < 0.7); this.trigger = false; this.hadPos = false; this.aim = false; };
+    if (!src) return lost();
     this.isHand = !!src.hand;
     if (this.isHand) {
-      const J = hands[this.i].joints, w = J && J['wrist']; if (!w || !w.visible) { this.grab = false; this.hadPos = false; return; }
+      const J = hands[this.i].joints, w = J && J['wrist']; if (!w || !w.visible) return lost(); if (this.lostT > 0) this.backT = 0.3; this.lostT = 0; this.backT = Math.max(0, (this.backT || 0) - dt);
       for (const n of NEEDED) if (J[n]) J[n].getWorldPosition(this.J[n]);
       const P = this.J, wp = P['wrist'], kn = P['middle-finger-phalanx-proximal'], size = Math.max(0.05, wp.distanceTo(kn));
       const curl = (P['index-finger-tip'].distanceTo(wp) + P['middle-finger-tip'].distanceTo(wp) + P['ring-finger-tip'].distanceTo(wp)) / (3 * size), pd = P['thumb-tip'].distanceTo(P['index-finger-tip']);
-      this.fist = this.fist ? curl < 1.6 : curl < 1.38; this.pinch = this.pinch ? pd < 0.045 : pd < 0.022; this.grab = this.fist || this.pinch; w.getWorldQuaternion(this.quat);
+      this.fist = this.fist ? curl < 1.68 : curl < 1.42; this.pinch = this.pinch ? pd < 0.048 : pd < 0.026; this.grab = this.fist || this.pinch || !!(this.held && this.wasGrab && this.backT > 0); w.getWorldQuaternion(this.quat);
       if (this.grab && !this.wasGrab) this.pinchMode = this.pinch && !this.fist;
       if (this.grab && this.pinchMode) this.pos.copy(P['thumb-tip']).add(P['index-finger-tip']).multiplyScalar(0.5); else { this.pos.copy(wp).lerp(kn, 0.6); this.pos.add(_v1.set(0, -0.025, 0).applyQuaternion(this.quat)); }
+      this.pinchPos.copy(P['thumb-tip']).add(P['index-finger-tip']).multiplyScalar(0.5); if (!this.grab) this.grabT = 9; else this.grabT = this.wasGrab ? this.grabT + dt : 0;
       TIP_JOINTS.forEach((n, k) => { const t = this.touch[k]; t.pos.copy(P[n]); t.on = true; t.r = k === 1 ? 0.012 : 0.01; }); this.tipMark.position.copy(P['index-finger-tip']); this.tipMark.visible = true;
     } else {
       const g = grips[this.i]; if (!g.visible) { this.grab = false; this.hadPos = false; return; }
@@ -68,7 +71,9 @@ function hapticPulse(i, intensity = 0.6, ms = 40) { if (i === undefined || i < 0
 function rayHit(origin, dir, far = 10) { raycaster.ray.origin.copy(origin); raycaster.ray.direction.copy(dir); raycaster.far = far; const hits = raycaster.intersectObjects(rayTargets, true); for (const h of hits) { const t = findTarget(h.object); if (t && (t === floorTarget ? isVisibleChain(h.object.parent) : isVisibleChain(h.object))) return h; } return null; }
 function rayFromController(ctrl) { tmpMat.identity().extractRotation(ctrl.matrixWorld); return rayHit(_v1.setFromMatrixPosition(ctrl.matrixWorld), _v2.set(0, 0, -1).applyMatrix4(tmpMat), 10); }
 function grabDistance(t, p) { return t.distTo ? t.distTo(p) : t.grabDist(p); }
-function findGrabTarget(p) { let best = null, bd = 0.06; for (const t of grabbables) { if (t.grabbable && !t.grabbable()) continue; if (t.group && !isVisibleChain(t.group)) continue; const d = grabDistance(t, p); if (d < bd) { bd = d; best = t; } } return best; }
+function findGrabTarget(p, max = 0.06) { let best = null, bd = max; for (const t of grabbables) { if (t.grabbable && !t.grabbable()) continue; if (t.group && !isVisibleChain(t.group)) continue; const d = grabDistance(t, p); if (d < bd) { bd = d; best = t; } } return best; }
+// a mani nude la presa è più larga, e vale sia il palmo sia la punta delle dita
+function handTarget(I) { if (!I.isHand) return findGrabTarget(I.pos); const a = findGrabTarget(I.pos, 0.085), b = findGrabTarget(I.pinchPos, 0.05); if (!a || !b || a === b) return a || b; return grabDistance(b, I.pinchPos) < grabDistance(a, I.pos) ? b : a; }
 function headPos(out) { return camera.getWorldPosition(out); }
 function navLocal(a, x, z) { if (!a.obb) return [x, z, (a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2, (a.x1 - a.x0) / 2, (a.z1 - a.z0) / 2]; const dx = x - a.cx, dz = z - a.cz, c = Math.cos(a.yaw), s = Math.sin(a.yaw); return [dx * c - dz * s, dx * s + dz * c, 0, 0, a.hx, a.hz]; }
 function validSpot(x, z, m = 0.2) { const B = WALK[game.area]; if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1) return false; for (const a of NAV[game.area]) { const [lx, lz, cx, cz, hx, hz] = navLocal(a, x, z); if (Math.abs(lx - cx) < hx + m && Math.abs(lz - cz) < hz + m) return false; } return true; }
@@ -118,14 +123,20 @@ function rayAction(I) {
   else if (t && t.click) { t.click(); hapticPulse(I.i, 0.8, 60); }
 }
 function handleInteractor(I, dt) {
-  if (I.grab && !I.wasGrab && !I.held) { const t = findGrabTarget(I.pos); if (t && t.onGrab(I)) { I.held = t; hapticPulse(I.i, 0.5, 30); } else if (I.isHand ? I.pinch : (I.trigger && !I.wasTrigger)) rayAction(I); }
-  if (I.aim) { const hit = rayFromController(controllers[I.i]); I.aimValid = !!(hit && findTarget(hit.object) === floorTarget && validSpot(hit.point.x, hit.point.z, 0.15)); if (hit) I.aimPoint.copy(hit.point); I.aimT += dt; if (!I.grab) { if (I.aimValid && (I.aimT > 0.3 || !I.isHand)) teleportTo(I.aimPoint.x, I.aimPoint.z); I.aim = false; } }
+  if (I.isHand && I.grab && I.wasGrab && !I.held && !I.aim && !I.acted && I.grabT < 0.25) { const t = handTarget(I); if (t && t.onGrab(I)) I.held = t; } // mano chiusa un attimo prima di arrivare: vale lo stesso
+  if (I.grab && !I.wasGrab && !I.held) { I.acted = false; const t = handTarget(I); if (t && t.onGrab(I)) { I.held = t; hapticPulse(I.i, 0.5, 30); } else if (I.isHand ? I.pinch : (I.trigger && !I.wasTrigger)) { rayAction(I); I.acted = !!I.held || !I.aim; } }
+  if (I.aim) { const hit = rayFromController(controllers[I.i]); I.aimValid = !!(hit && findTarget(hit.object) === floorTarget && validSpot(hit.point.x, hit.point.z, 0.15)); if (hit) I.aimPoint.copy(hit.point); I.aimT += dt; if (!I.grab) { if (I.aimValid && (I.aimT > 0.6 || !I.isHand)) teleportTo(I.aimPoint.x, I.aimPoint.z); I.aim = false; } }
   if (!I.grab && I.held) { I.held.onRelease(I); I.held = null; }
   if (I.held && I.held.onHold) I.held.onHold(I, dt);
-  const h = I.halo; if (I.active && !I.held && !I.aim) { const t = findGrabTarget(I.pos); if (t) { t.grabCenter(h.position); h.scale.setScalar(t.haloSize()); h.visible = true; } else h.visible = false; } else h.visible = false;
+  const h = I.halo; if (I.active && !I.held && !I.aim) { const t = handTarget(I), b = !t && I.isHand ? nearButton(I) : null; if (t) { t.grabCenter(h.position); h.scale.setScalar(t.haloSize()); h.visible = true; } else if (b) { h.position.copy(b.getCenter()); h.scale.setScalar(b.radius * 2.9); h.visible = true; } else h.visible = false; } else h.visible = false;
 }
+// senza vibrazione serve un segno: il pulsante sotto il dito si cerchia prima di premerlo
+function nearButton(I) { const p = I.touch[1].pos; let best = null, bd = 0.13; for (const t of pokeables) { if (t.wasInside || t.skip === I.i) continue; const d = p.distanceTo(t.getCenter()); if (d > bd) continue; if (!t.obj) t.obj = rayTargets.find(o => o.userData.target === t) || true; if (t.obj !== true && !isVisibleChain(t.obj)) continue; bd = d; best = t; } return best; }
 function processTouch(touches) {
-  for (const t of pokeables) { const c = t.getCenter(); let inside = false; for (const p of touches) if ((!t.fine || p.index) && p.pos.distanceTo(c) < (t.wasInside ? t.radius + 0.02 : t.radius)) { inside = true; break; } if (inside && !t.wasInside) t.press(); t.wasInside = inside; }
+  for (const t of pokeables) { const c = t.getCenter(); let inside = false; for (const p of touches) if ((!t.fine || p.index) && t.skip !== p.hand && p.pos.distanceTo(c) < (t.wasInside ? t.radius + 0.02 : t.radius)) { inside = p; break; }
+    // i pulsanti sospesi si premono andandoci incontro: se la mano ci passa di striscio non succede niente
+    if (inside && !t.wasInside && t.face) { t.inT = (t.inT || 0) + 1 / 72; const n = t.face.getWorldDirection(_v1), v = inside.vel; if (-v.dot(n) < 0.5 * v.length() && t.inT < 0.25) continue; }
+    if (!inside) t.inT = 0; if (inside && !t.wasInside) t.press(); t.wasInside = !!inside; }
   for (const d of devices) if (d.touch) d.touch(touches);
   // il mappamondo gira con una carezza
   if (globeSpin.mesh && game.area !== 'factory') for (const p of touches) { const d = p.pos.distanceTo(globeSpin.center); if (d < 0.34 && d > 0.25) { globeSpin.w += (p.vel.x * Math.cos(0) - p.vel.z * 0) * 0.8; } }
@@ -136,7 +147,7 @@ function updateRays() {
     const I = inters[i], dot = ctrl.userData.dot, line = ctrl.userData.line, src = ctrl.userData.inputSource;
     if (!renderer.xr.isPresenting || !src || I.held) { dot.visible = false; line.visible = false; return; }
     const hit = rayFromController(ctrl), t = hit && findTarget(hit.object), isFloor = t === floorTarget;
-    if (I.aim) { line.visible = true; line.material.color.setHex(I.aimValid ? 0xffe08a : 0xff6a5a); line.scale.z = hit ? hit.distance : 3; dot.visible = false; if (I.aimValid) { teleMarker.position.set(I.aimPoint.x, I.aimPoint.y + 0.01, I.aimPoint.z); aimShown = true; } return; }
+    if (I.aim) { line.visible = true; line.material.color.setHex(I.aimValid ? 0xffe08a : 0xff6a5a); line.scale.z = hit ? hit.distance : 3; dot.visible = false; if (I.aimValid && (I.aimT > 0.25 || !I.isHand)) { teleMarker.position.set(I.aimPoint.x, I.aimPoint.y + 0.01, I.aimPoint.z); aimShown = true; } return; }
     line.material.color.setHex(0xffe08a); const showHand = src.hand && hit && !isFloor && hit.distance > 0.35; line.visible = src.hand ? !!showHand : true;
     if (hit && (!src.hand || showHand)) { line.scale.z = hit.distance; dot.position.copy(hit.point); dot.visible = !isFloor; } else { line.scale.z = 3; dot.visible = false; }
   });
@@ -152,6 +163,7 @@ class FloatButton {
     this.group.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.depthTest = false; o.material.depthWrite = false; o.material.transparent = true; o.renderOrder = 1500; } }); this.label.sprite.renderOrder = 1501;
     this.shownT = 0;
     this.btn = { radius: 0.075, fine: true, wasInside: false, getCenter: () => this.group.localToWorld(_v3.set(0, 0, 0.03)), press: () => { if (!this.group.visible || this.cool > 0 || this.shownT < 0.9) return false; this.cool = 1.0; synth.play('click', 0.8); this.cap.position.z = 0.012; setTimeout(() => { this.cap.position.z = 0.025; }, 150); this.onPress(); return true; }, click: () => this.btn.press() };
+    this.btn.face = this.group;
     tagTargets(this.group, this.btn); pokeables.push(this.btn);
   }
   follow(dt, head, snap = false) {
@@ -163,6 +175,26 @@ class FloatButton {
     this.capMat.emissiveIntensity = 0.9 + 0.3 * Math.sin(performance.now() / 250);
   }
 }
+/* --- MENU SUL PALMO: chi gioca a mani nude non ha il tasto A né le levette.
+   Gira il palmo verso di sé e con l'indice dell'altra mano preme:
+   SALTA la battuta · RIPETI la spiegazione · AL POSTO, per tornare davanti alla macchina */
+const palm = { grp: null, k: 0, side: -1, t: 0, btns: [],
+  build() {
+    const g = this.grp = new THREE.Group(); g.visible = false; scene.add(g); addMesh(g, rbox(0.215, 0.085, 0.012, 0.03), MAT.darkRed, 0, 0, -0.012); addMesh(g, rbox(0.223, 0.093, 0.008, 0.03), MAT.gold, 0, 0, -0.016);
+    [['SALTA', 0xffb030, () => skipLine()], ['RIPETI', 0x30c060, () => repeatLine()], ['AL POSTO', 0x3a8aff, () => backInPlace()]].forEach(([txt, col, fn], k) => {
+      const q = new THREE.Group(); q.position.set((k - 1) * 0.068, 0.008, 0); g.add(q); addMesh(q, new THREE.CylinderGeometry(0.024, 0.026, 0.01, 28), MAT.gold, 0, 0, 0, Math.PI / 2); const m = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: col, emissiveIntensity: 1.1, toneMapped: false }), cap = addMesh(q, new THREE.CylinderGeometry(0.02, 0.021, 0.012, 28), m, 0, 0, 0.008, Math.PI / 2);
+      const l = new TextSprite(txt, { size: 0.0165, w: 384, h: 104, bg: null, color: '#fff2d0' }); l.sprite.position.set(0, -0.034, 0.008); q.add(l.sprite);
+      const b = { radius: 0.027, fine: true, wasInside: false, cool: 0, c: new V3(), getCenter: () => cap.getWorldPosition(b.c), press: () => { if (this.k < 0.95 || b.cool > 0) return false; this.btns.forEach(x => { x.cool = 0.7; }); synth.play('click', 0.8, 1.1, b.c); m.emissiveIntensity = 3; b.m = m; fn(); return true; }, click: () => {} }; b.m = m; tagTargets(cap, b); pokeables.push(b); this.btns.push(b);
+    });
+  },
+  update(dt) {
+    let best = -1; if (renderer.xr.isPresenting) inters.forEach((I, i) => { if (!I.active || !I.isHand || I.held || I.fist) return; const h = _v1.copy(headPosV).sub(I.pos), d = h.length(); h.divideScalar(d); const n = _v2.set(0, -1, 0).applyQuaternion(I.quat), look = camera.getWorldDirection(_v3).dot(h); const on = this.side === i && this.k > 0; if (d < 0.75 && n.dot(h) > (on ? 0.6 : 0.8) && look < (on ? -0.7 : -0.82) && !inters[1 - i].held) best = i; });
+    // l'altra mano, passando davanti, può nascondere questa alle telecamere: il menu aspetta
+    if (best < 0 && this.k > 0.5 && !inters[this.side].active && (this.miss = (this.miss || 0) + dt) < 1) best = this.side; else if (best >= 0 && inters[best].active) this.miss = 0;
+    if (best >= 0 && (this.side === best || this.k <= 0)) { this.side = best; this.btns.forEach(b => { b.skip = best; }); this.t += dt; } else this.t = 0; const show = this.t > 0.25; this.k = clamp(this.k + dt * (show ? 5 : -6), 0, 1); this.grp.visible = this.k > 0.02; this.btns.forEach(b => { b.cool = Math.max(0, b.cool - dt); b.m.emissiveIntensity += (1.1 - b.m.emissiveIntensity) * Math.min(1, dt * 6); }); if (!this.grp.visible) return;
+    const I = inters[this.side], G = this.grp; if (I.active) { _v1.copy(headPosV).sub(I.pos).normalize(); _v2.copy(I.pos).addScaledVector(_v1, 0.075); _v2.y -= 0.015; if (this.k < 0.25) G.position.copy(_v2); else G.position.lerp(_v2, 1 - Math.exp(-dt * 9)); G.lookAt(headPosV); } G.scale.setScalar(Math.max(0.01, smooth(this.k))); this.used = this.used || this.k > 0.9;
+  }
+};
 let restartBtn = null, labBtn = null; // quizL e quizR stanno nella regia
 FloatButton.prototype.still = function (dt) { this.shownT += dt; this.cool = Math.max(0, this.cool - dt); this.capMat.emissiveIntensity = 0.9 + 0.3 * Math.sin(performance.now() / 250); };
 FloatButton.prototype.hide = function () { this.group.visible = false; this.wasVisible = false; this.shownT = 0; };

@@ -129,7 +129,7 @@ function updateLab(dt, t) {
 // ingresso nel laboratorio (dal menu del docente o dal pulsante finale)
 const LAB_LINES = ['Benvenuto nel mio Laboratorio! Qui ci sono tutte e sette le porte logiche, e nessuna macchina da salvare.', 'Prendi un blocco colorato e infilalo nella presa dorata. Poi premi A e B e guarda la lampada!'];
 function goLab() {
-  hideAllBubbles(); hideButtons(); lab.setFar(false); game.phase = 'travel'; endPanel.visible = false; const P = lab.frame.localToWorld(new V3(0, 0, 0.1));
+  hideAllBubbles(); hideButtons(); lab.setFar(false); game.phase = 'travel'; endPanel.visible = false; consegna.off(); dono.hide(); const P = lab.frame.localToWorld(new V3(0, 0, 0.1));
   if (!lab.again) { lab.again = new FloatButton('RICOMINCIA', 0xff6a5a, () => startIntro()); }
   travel('factory', P.x, P.z, lab.frame.rotation.y, () => {
     game.phase = 'lab'; game.stIdx = -1; board.group.visible = false; santa.root.visible = false; elves.forEach(e => { e.root.visible = false; }); tree.set(7, true); tree.star(1); lab.blocks.forEach(p => { if (p.state === 'socket') labSlot.detach(p); p.respawnHome(false); }); lab.A.value = lab.B.value = false; lab.tried.clear(); lab.allDone = false; lab.key = '';
