@@ -39,4 +39,5 @@ NOT: A = 0 → 1, A = 1 → 0.
 
 ## Comandi docente (pannello ☰ al PC)
 Salta a qualunque stazione, al Laboratorio, al salotto o alla slitta; attiva/disattiva musica, voci e movimento fluido; **🧹 Riordina** rimette a posto gli oggetti.
+Voci: *sì* (i personaggi parlano in italiano), *suoni* o *mute*. Grafica: lascia *auto*; se il PC della LIM è vecchio scegli *leggera*. **📷 Foto 8K** salva una foto grandissima di quello che si vede.
 Al PC: `Invio` = Avanti, `A`–`D` = ingressi; nel Laboratorio `A`/`B` = interruttori e `1`–`7` = scegli la porta.

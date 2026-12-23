@@ -22,22 +22,23 @@ Se un file non si carica, il gioco usa un carillon sintetizzato in tempo reale (
 
 Se un file non si carica, viene usato il suono sintetizzato equivalente.
 
-## Texture (`assets/textures/`)
-Fonte: [Poly Haven](https://polyhaven.com) – tutte CC0 (copiate dai mirror CC0 di *zuujis-cc0*), ridimensionate a 1024 px (alcune normal map a 512 px).
+## Voci (`assets/audio/voce/`)
+Voci sintetiche italiane generate con [Kokoro 82M](https://github.com/thewh1teagle/kokoro-onnx) (licenza Apache 2.0), poi trattate con ffmpeg. Nessuna persona reale è stata imitata.
 
-`herringbone_parquet`, `wood_floor_worn`, `fine_grained_wood` (mobili e banchi), `weathered_plank_siding`, `dark_wood`, `red_brick_03`, `rock_wall_08`, `snow_02`, `velour_velvet`, `knitted_fleece`.
-
-## Luce ambiente (`assets/env/`)
-HDRI di [Poly Haven](https://polyhaven.com) (CC0), 1k: *fireplace* (casa) e *carpentry_shop_01* (fabbrica). Servono solo per i riflessi su oro, metallo, vetro e vernici.
+## Texture (`assets/tex/`)
+- Foto di partenza di [Poly Haven](https://polyhaven.com) (CC0), in `tools/foto/`: `herringbone_parquet`, `wood_floor_worn`, `fine_grained_wood`, `weathered_plank_siding`, `dark_wood`, `red_brick_03`, `rock_wall_08`.
+- *Leather05*, *Metal08* e *Marble01* di [ambientCG](https://ambientcg.com) (CC0).
+- Contorni dei continenti del mappamondo: [Natural Earth](https://www.naturalearthdata.com) (pubblico dominio).
+- Carta da parati, tappeti, maglia, rami d'abete, iride, biscotti e grana fine: disegnati dal codice in `tools/textures.py`.
 
 ## Librerie
 - [three.js](https://threejs.org) r170 – licenza MIT
 - [cannon-es](https://github.com/pmndrs/cannon-es) 0.20 – licenza MIT
 
-Caricate dal CDN jsDelivr, nessuna installazione richiesta.
+Incluse in `app/app.js`, insieme al decodificatore Basis Universal (Apache 2.0) in `app/basis/`.
 
 ## Personaggi
 Babbo Natale, gli elfi e le renne sono modelli originali creati con il codice (nessun personaggio protetto da copyright). La renna capofila, *Stella*, porta una lanterna a forma di stella dorata.
 
 ## Video di presentazione
-`media/presentazione.mp4` è stato registrato direttamente dal gioco (Chrome senza schermo, 30 fps a passo fisso). L'audio è quello del gioco: voci doppiate, effetti e brani registrati nei tempi in cui il gioco li suona (tutti CC0 o Apache 2.0, vedi sopra). Caratteri dei titoli: Poppins (SIL Open Font License).
+`media/presentazione.mp4` è girato dentro il gioco, fotogramma per fotogramma. Voci: Kokoro (Apache 2.0). Musica ed effetti: quelli del gioco (CC0).

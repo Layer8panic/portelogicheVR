@@ -27,23 +27,34 @@ Per provarlo in locale serve un piccolo server (non basta aprire il file):
 python3 -m http.server 8000   # poi apri http://localhost:8000
 ```
 
+## Grafica
+- **Luce precalcolata** con un path tracer scritto apposta (`tools/light/`): ombre morbide, rimbalzi e riflessi del fuoco sono già nei file, quindi il visore non li deve calcolare.
+- **Texture** fino a 2048 px compresse in KTX2 (restano compresse anche in memoria), più una grana fine che si ripete ogni pochi centimetri: è quella che tiene i dettagli nitidi da vicino.
+- **Pelliccia a strati**, abeti con rami e aghi, neve che scintilla, aurora, volti modellati, occhi con cornea lucida.
+- **Tre livelli**: *leggera* (Quest), *alta* e *ultra* (PC). Il gioco sceglie da solo e scende di livello se la fluidità cala. Si può forzare dal pannello o con `?q=visore`, `?q=alta`, `?q=ultra`.
+- **📷 Foto 8K** (PC): salva un'immagine da 7680 × 4320 pixel di quello che stai guardando.
+- **Nessun CDN**: tutto è nel repository, quindi non serve raggiungere altri siti.
+
+L'8K è la risoluzione delle foto, non del visore: gli schermi del Quest 3 sono da 2064 × 2208 pixel per occhio.
+
 ## Struttura del progetto
 ```
-index.html            interfaccia, importmap e avvio
-css/style.css         stile del pannello docente
-js/boot.js            carica three.js e cannon-es e poi gli script in ordine
-js/load-order.txt     ordine di caricamento degli script
-js/core/              renderer, fisica, texture procedurali, materiali, geometrie, risorse esterne
-js/audio/             sintetizzatore, musica (mp3 + carillon di riserva), voci
-js/logic/             porte logiche e testi della storia
-js/world/             personaggi, renne e slitta, esterno, casa, fabbrica
-js/game/              oggetti fisici, dispositivi, lavagna, stazioni, laboratorio, storia, input, XR
-assets/audio/         musiche e effetti (CC0)
-assets/textures/      texture PBR (CC0, Poly Haven)
+index.html            pagina e pannello docente
+app/                  gioco compilato (è questo che si carica)
+src/                  sorgenti: core, audio, logic, world, game
+assets/tex/           texture compresse KTX2
+assets/light/         luce precalcolata
+assets/audio/         musiche, effetti e voci
+tools/                compilazione, texture, luce e voci
 docs/GUIDA_DOCENTE.md guida e idee per la lezione
 media/                video di presentazione
 ```
-Gli script sono "classici" e condividono lo stesso spazio globale: l'ordine in `js/load-order.txt` conta. Se una risorsa esterna non si carica, il gioco usa texture e suoni generati dal codice, quindi parte sempre.
+
+### Modificare il gioco
+```bash
+npm install && npm run build      # dopo aver cambiato qualcosa in src/
+```
+Se si spostano muri o mobili bisogna rifare anche la luce: istruzioni in `tools/light/LEGGIMI.md`.
 
 ## Crediti
-Musiche, effetti sonori e texture sono tutti **CC0** (pubblico dominio): dettagli in [assets/CREDITS.md](assets/CREDITS.md). Librerie: three.js e cannon-es (MIT). Personaggi originali creati con il codice.
+Musiche, effetti sonori e texture sono tutti **CC0** (pubblico dominio), le voci sono generate con Kokoro (Apache 2.0): dettagli in [assets/CREDITS.md](assets/CREDITS.md). Librerie: three.js e cannon-es (MIT). Personaggi originali creati con il codice.

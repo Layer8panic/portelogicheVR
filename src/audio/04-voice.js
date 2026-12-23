@@ -1,0 +1,23 @@
+'use strict';
+/* =========================================================
+   VOCI DEI PERSONAGGI: "blip" cantilenati o sintesi vocale
+   ========================================================= */
+// Voci registrate (assets/audio/voce): si caricano una battuta prima, così partono subito.
+// Le frasi calcolate al momento, che non sono registrate, restano con i suoni cantilenati.
+const voice = {
+  idx: null, buf: new Map(), src: null,
+  async index() { if (!this.idx) { this.idx = {}; try { this.idx = await (await fetch('assets/audio/voce/indice.json?v=' + VERSION)).json(); } catch (e) { /* si resta ai suoni */ } } },
+  key(ch, text) { return (ch.kind === 'santa' ? 'S' : elves.indexOf(ch)) + '|' + text; },
+  has(ch, text) { return settings.voices === 'voce' && synth.ctx && synth.enabled && this.idx && this.idx[this.key(ch, text)]; },
+  load(ch, text) { const h = this.has(ch, text); if (!h) return null; if (!this.buf.has(h[0])) { if (this.buf.size > 12) this.buf.delete(this.buf.keys().next().value); this.buf.set(h[0], fetch('assets/audio/voce/' + h[0] + '.mp3').then(r => r.arrayBuffer()).then(d => new Promise((ok, ko) => synth.ctx.decodeAudioData(d, ok, ko))).catch(() => null)); } return this.buf.get(h[0]); },
+  stop() { if (this.src) { try { this.src.stop(); } catch (e) { /* già finita */ } this.src = null; } this.turn = (this.turn || 0) + 1; },
+  speak(ch, text) {
+    this.stop(); const p = this.load(ch, text); if (!p) return false; const turn = this.turn;
+    p.then(b => { if (!b || turn !== this.turn) return; const s = synth.ctx.createBufferSource(), g = synth.ctx.createGain(), pan = synth.panner(ch.headWorld(new V3()), 2.2); s.buffer = b; g.gain.value = ch.kind === 'santa' ? 1.5 : 1.25; s.connect(g); g.connect(pan); pan.connect(synth.master); s.start(); this.src = s; }); return true;
+  },
+  blip(ch) {
+    if (settings.voices === 'off') return;
+    const base = ch.kind === 'santa' ? 140 : 520 * (ch.pitch || 1);
+    ch.headWorld(_v1); synth.tone(base * rnd(0.85, 1.25), ch.kind === 'santa' ? 0.09 : 0.06, ch.kind === 'santa' ? 0.12 : 0.08, ch.kind === 'santa' ? 'sawtooth' : 'triangle', _v1);
+  }
+};

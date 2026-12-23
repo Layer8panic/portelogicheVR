@@ -6,13 +6,6 @@
 <meta name="description" content="Esperienza WebXR per Meta Quest: impara le porte logiche aiutando gli elfi nella fabbrica di Babbo Natale.">
 <title>Porte Logiche VR – La Fabbrica di Babbo Natale</title>
 <link rel="stylesheet" href="css/style.css">
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-  "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
-} }
-</script>
 </head>
 <body>
 <div id="ui">
@@ -32,11 +25,11 @@
     <button data-go="lab">🧪 Laboratorio</button><button data-go="living">🥛 Salotto</button><button data-go="yard">🛷 Slitta</button><button id="nextBtn">▶ Avanti</button><button id="tidyBtn">🧹 Riordina</button>
   </div>
   <div class="row">
-    <button id="musicBtn">🎵 Musica: sì</button><button id="voiceBtn">🗣 Voci: suoni</button><button id="audioBtn">🔊 Audio</button><button id="moveBtn">🚶 Fluido: sì</button>
+    <button id="musicBtn">🎵 Musica: sì</button><button id="voiceBtn">🗣 Voci: sì</button><button id="audioBtn">🔊 Audio</button><button id="qualBtn">✨ Grafica: auto</button><button id="photoBtn">📷 Foto 8K</button><button id="moveBtn">🚶 Fluido: sì</button>
   </div>
   <p>Al PC: trascina gli oggetti (rotellina = distanza), clic su comandi e pulsanti, trascina il vuoto per guardarti intorno. <kbd>Invio</kbd> = Avanti, <kbd>A</kbd>–<kbd>D</kbd> = ingressi.</p>
   <p>Per la LIM: sul visore usa <b>Trasmetti</b> verso il PC collegato alla lavagna.</p>
-  <p class="credits">Musiche, suoni e texture CC0: <a href="assets/CREDITS.md">crediti</a> · <a href="docs/GUIDA_DOCENTE.md">guida per il docente</a></p>
+  <p class="credits">Musiche, suoni e texture CC0, voci Kokoro: <a href="assets/CREDITS.md">crediti</a> · <a href="docs/GUIDA_DOCENTE.md">guida per il docente</a></p>
   <div id="err"></div>
 </div>
 <button id="toggleUi">☰</button>
@@ -46,6 +39,6 @@
   window.addEventListener('error', e => { const el = document.getElementById('err'); if (el) el.textContent += '⚠ ' + (e.message || e) + '\n'; });
   window.addEventListener('unhandledrejection', e => { const el = document.getElementById('err'); if (el) el.textContent += '⚠ ' + (e.reason && e.reason.message || e.reason) + '\n'; });
 </script>
-<script type="module" src="js/boot.js"></script>
+<script type="module" src="app/app.js?v=5.0.0"></script>
 </body>
 </html>
