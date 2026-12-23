@@ -1,55 +1,72 @@
 'use strict';
 /* =========================================================
-   LE 7 STAZIONI DELLA FABBRICA
+   LE 7 STAZIONI (dalla porta più semplice alla più difficile) E IL COPIONE
+   Ogni stazione si gioca in due tempi:
+     1. SCOPRI   si provano tutte le combinazioni e la tabella di verità si riempie da sola
+     2. ACCENDI  si lascia la macchina in funzione: un anello del Grande Albero torna a brillare
+   pos = dove sta il giocatore: sempre spalle al muro, con l'albero davanti, dietro la macchina
    ========================================================= */
 const STATIONS_CFG = [
-  { key: 'oven', steps: ['Lo sportello del forno è aperto: A = 1', 'Prendi la maniglia dorata e CHIUDI lo sportello', 'La NOT rovescia: A = 0  →  Y = 1, il forno scalda!'], gate: 'NOT', title: 'Il forno dei biscotti', elf: 0, ang: 150, task: 'Il forno scalda solo se lo sportello NON è aperto. Chiudi lo sportello del forno!',
-    inputs: { A: 1 }, desc: { A: 'Sportello aperto' }, build: I => new GateNode('g1', 'NOT', [I.A]) },
-  { key: 'teddy', steps: ['Afferra la ruota ROSSA (A) e girala fino in fondo', 'Gira fino in fondo anche la ruota VERDE (B)', 'AND: Y = 1 solo se A = 1 E B = 1'], gate: 'AND', title: "L'imbottitrice di orsetti", elf: 1, ang: 190, task: 'Servono imbottitura E filo: apri entrambi i rubinetti girando le ruote.',
-    inputs: { A: 0, B: 0 }, desc: { A: 'Rubinetto imbottitura', B: 'Rubinetto filo' }, build: I => new GateNode('g1', 'AND', [I.A, I.B]) },
-  { key: 'train', steps: ['Premi il tasto VERDE (1) del Carbone o della Batteria', 'Il tasto ROSSO rimette quell\'ingresso a 0', 'OR: basta UN solo ingresso a 1'], gate: 'OR', title: 'Il trenino dei regali', elf: 2, ang: 230, task: 'Il trenino parte col carbone O con la batteria. Premi i tasti verdi 1 o rossi 0.',
-    inputs: { A: 0, B: 0 }, desc: { A: 'Carbone', B: 'Batteria' }, build: I => new GateNode('g1', 'OR', [I.A, I.B]) },
-  { key: 'wrap', steps: ['Adesso tutte e due le chiavi sono su 1: nastro fermo', 'Gira UNA SOLA chiave su 0 (toccala o ruota il polso)', 'XOR: Y = 1 solo se A e B sono DIVERSI'], gate: 'XOR', title: 'Il nastro dei pacchetti', elf: 3, ang: 310, task: 'Due chiavi, una per lato. Il nastro parte solo se UNA SOLA chiave è su 1. Tutte e due su 1 = blocco di sicurezza. Gira una chiave!',
-    inputs: { A: 1, B: 1 }, desc: { A: 'Chiave di Fiocco', B: 'Chiave di Neve' }, build: I => new GateNode('g1', 'XOR', [I.A, I.B]) },
-  { key: 'snow', steps: ['Le leve sono verso di te (1): sportelli aperti', 'Spingi TUTTE E DUE le leve lontano da te (0)', 'NOR: Y = 1 solo se TUTTI gli ingressi sono 0'], gate: 'NOR', title: 'Il cannone della neve', elf: 4, ang: 350, task: 'Il cannone spara neve solo se NESSUNO sportello è aperto. Chiudili con le leve di zucchero!',
-    inputs: { A: 1, B: 1 }, desc: { A: 'Sportello sinistro aperto', B: 'Sportello destro aperto' }, build: I => new GateNode('g1', 'NOR', [I.A, I.B]) },
-  { key: 'scale', steps: ['Prendi lo SPINOTTO ROSSO sul banco', 'Infilalo in una delle 5 prese del pannello', 'La bilancia prova da sola le 4 combinazioni', 'La tua lampada Y deve fare come la lampada OBIETTIVO'], gate: 'XNOR', title: 'La bilancia dei regali', elf: 5, ang: 30, task: 'Collega il cervello della bilancia: la lampada deve accendersi solo quando i due piatti sono UGUALI.',
-    inputs: { A: 0, B: 0 }, desc: { A: 'Pacco sul piatto sinistro', B: 'Pacco sul piatto destro' }, auto: true, plug: true, target: v => v.A === v.B, build: I => new SocketNode('s1', [I.A, I.B]) },
-  { key: 'gate', steps: ['Premi i tasti del pianoforte: abbassato = 1', 'Rispetta le 3 regole scritte a destra', 'Quando Y = 1, aspetta 2 secondi senza toccare'], gate: 'NAND', title: 'Il portone del magazzino', elf: 6, ang: 270, task: 'Suona la combinazione e tieni Y a 1 per 2 secondi. A e B diversi, almeno uno tra C e D, MAI A e D insieme!',
-    inputs: { A: 0, B: 0, C: 0, D: 0 }, desc: { A: 'Nota La', B: 'Nota Si', C: 'Nota Do', D: 'Nota Re' }, hold: 2.0,
-    build: I => new GateNode('g6', 'AND', [new GateNode('g3', 'AND', [new GateNode('g1', 'XOR', [I.A, I.B]), new GateNode('g2', 'OR', [I.C, I.D])]), new GateNode('g5', 'NAND', [I.A, I.D])]) }
+  { key: 'lamps', gate: 'NOT', title: 'I lampioni del villaggio', pos: [-6.2, -31.5], inputs: { A: 1 }, names: { A: 'Sole' }, out: ['spenti', 'accesi'], rule: 'Fa il contrario', goal: 'Abbassa il sole', build: I => new GateNode('g', 'NOT', [I.A]) },
+  { key: 'cocoa', gate: 'AND', title: 'La cioccolata calda', pos: [-10.5, -36.4], inputs: { A: 0, B: 0 }, names: { A: 'Latte', B: 'Cacao' }, out: ['ferma', 'pronta'], rule: 'Servono tutti e due', goal: 'Apri tutti e due i rubinetti', build: I => new GateNode('g', 'AND', [I.A, I.B]) },
+  { key: 'train', gate: 'OR', title: 'Il trenino dei regali', pos: [-10.5, -43.6], inputs: { A: 0, B: 0 }, names: { A: 'Carbone', B: 'Batteria' }, out: ['fermo', 'in viaggio'], rule: 'Ne basta uno', goal: 'Accendi almeno un motore', build: I => new GateNode('g', 'OR', [I.A, I.B]) },
+  { key: 'sacks', gate: 'NAND', title: 'La macchina dei giocattoli', pos: [-5.3, -48.4], inputs: { A: 0, B: 0 }, names: { A: 'Sacco rosso', B: 'Sacco verde' }, out: ['ferma', 'lavora'], rule: 'Si ferma solo con tutti e due', goal: 'Svuota almeno un sacco', build: I => new GateNode('g', 'NAND', [I.A, I.B]) },
+  { key: 'sleep', gate: 'NOR', title: 'La ninna nanna di Stella', pos: [5.3, -48.4], inputs: { A: 1, B: 1 }, names: { A: 'Tamburo', B: 'Trombetta' }, out: ['sveglia', 'dorme'], rule: 'Solo se sono tutti spenti', goal: 'Spegni tutti e due', build: I => new GateNode('g', 'NOR', [I.A, I.B]) },
+  { key: 'carousel', gate: 'XOR', title: 'La giostra a due chiavi', pos: [10.5, -43.6], inputs: { A: 0, B: 0 }, names: { A: 'Chiave sinistra', B: 'Chiave destra' }, out: ['ferma', 'gira'], rule: 'Solo se sono DIVERSI', goal: 'Una chiave diversa dall\'altra', build: I => new GateNode('g', 'XOR', [I.A, I.B]) },
+  { key: 'gloves', gate: 'XNOR', title: 'La macchina dei guanti', pos: [10.5, -36.4], inputs: { A: 0, B: 1 }, names: { A: 'Guanto sinistro', B: 'Guanto destro' }, out: ['spaiati', 'un paio!'], rule: 'Solo se sono UGUALI', goal: 'Due guanti dello stesso colore', build: I => new GateNode('g', 'XNOR', [I.A, I.B]) }
 ];
-const ELF_NAMES = ['Zenzero', 'Bottoncino', 'Fischietto', 'Fiocco', 'Brina', 'Pesetta', 'Tastino', 'Neve', 'Pino'];
+const LAB_POS = [6.2, -31.5], TREE_C = [0, -40];
+const ELF_NAMES = ['Lumino', 'Cannella', 'Fischietto', 'Bottone', 'Nanna', 'Girotondo', 'Guantino', 'Neve', 'Pino'];
 // copione: 'S' = Babbo Natale, numeri = elfi (7 = Neve, 8 = Pino)
 const SCRIPT = {
   intro: [
-    ['S', 'Oh oh oh! Benvenuto nel mio ufficio al Polo Nord!', 'wave'],
-    ['S', 'Stanotte è la Vigilia, ma una tempesta di neve ha mandato in tilt la Fabbrica dei Giocattoli.'],
-    ['S', 'Le macchine degli elfi ragionano con le porte logiche: segnali che valgono solo 1 (sì) o 0 (no).'],
+    ['S', 'Oh oh oh! Eccoti, finalmente! Benvenuto al Polo Nord!', 'wave'],
+    ['S', 'Stanotte è la Vigilia, ma la tempesta ha spento il Grande Albero. E senza la sua luce la slitta non trova la strada.'],
+    ['S', 'Per riaccenderlo servono sette macchine. Ognuna ridà all\'albero un anello di luci.'],
     ['enter'],
-    [0, 'Babbo Natale! Babbo Natale! Il forno dei biscotti non si accende più!', 'cheer'],
-    [7, 'E il trenino è fermo, e i pacchetti sono sparsi dappertutto…'],
-    [8, 'E io ho perso il mio cappello! Ah no, ce l\'ho in testa.'],
-    ['S', 'Calma, calma. Oggi abbiamo un aiutante speciale! Andate in fabbrica: io vi raggiungo più tardi.'],
-    ['S', 'Attraversa la porta magica con gli elfi. Oh oh oh!', 'wave']
+    [0, 'Babbo Natale! Le macchine sono tutte ferme, e in fabbrica è buio pesto!', 'cheer'],
+    [7, 'Le comandano le porte logiche: cervelli piccolissimi, che capiscono solo due parole. 1 vuol dire sì, 0 vuol dire no.'],
+    [8, 'Io ne so tre: sì, no e biscotto.'],
+    ['S', 'Vai con loro. Gli elfi ti spiegano tutto, un passo alla volta. Ci vediamo sotto l\'albero!', 'wave']
   ],
   stations: [
-    { intro: [[0, 'Ecco il mio forno! Scalda solo se lo sportello NON è aperto: è una porta NOT.'], [7, 'La NOT rovescia tutto: 1 diventa 0 e 0 diventa 1. Chiudi lo sportello con la mano!'], [8, 'Psst! Vicino all\'ingresso della fabbrica c\'è il mio Laboratorio: lì puoi provare TUTTE e sette le porte logiche quando vuoi.']],
-      win: [[0, 'Profumo di biscotti! Sei un genio della logica!'], [8, 'Posso assaggiarne uno? Solo uno… va bene, tre.'], [7, 'Andiamo! Bottoncino ha bisogno di noi.']] },
-    { intro: [[1, 'Ciao! Per imbottire gli orsetti servono l\'imbottitura E il filo.'], [1, 'La porta AND dà 1 solo se TUTTI gli ingressi sono 1. Gira le due ruote dei rubinetti!']],
-      win: [[1, 'Orsetti morbidissimi! Grazie, grazie, grazie!'], [8, 'Questo orsetto somiglia a me. Stessa pancia.'], [7, 'Prossima fermata: il trenino di Fischietto!']] },
-    { intro: [[2, 'Ciuf ciuf! Il mio trenino va a carbone OPPURE a batteria.'], [2, 'Alla porta OR basta UN ingresso a 1. Premi i tasti: verde = 1, rosso = 0!']],
-      win: [[2, 'Si parte! Tutti in carrozza!'], [7, 'La OR è generosa: le basta poco per dire sì.'], [8, 'Io salgo sul vagone dei biscotti!']] },
-    { intro: [[3, 'Questa è l\'incartatrice: i pacchi marroni entrano nel tunnel e escono incartati!'], [3, 'Ci sono due chiavi, una per lato, una mia e una di Neve. Adesso sono tutte e due su 1… e il nastro è bloccato.'], [7, 'È la regola di sicurezza: se giriamo tutte e due le chiavi insieme, il nastro si ferma. Deve girarne UNA SOLA.'], [3, 'È una porta XOR, "o l\'una o l\'altra": 1 solo se le chiavi sono DIVERSE. Tocca una chiave, oppure afferrala e ruota il polso!']],
-      win: [[3, 'I pacchetti viaggiano e si incartano da soli! Che meraviglia!'], [7, 'La XOR è come l\'interruttore delle scale di casa tua.'], [8, 'Io mi sono incartato un piede. Qualcuno mi aiuta?']] },
-    { intro: [[4, 'Brrr! Il cannone spara neve solo se NESSUNO sportello è aperto.'], [4, 'È una NOR, cioè NOT OR: dà 1 solo se tutti gli ingressi sono 0. Abbassa le leve di zucchero!']],
-      win: [[4, 'Nevica sul villaggio in miniatura! Guarda che bello!'], [7, 'Lo sapevi? NOT(A OR B) è uguale a (NOT A) AND (NOT B): la legge di De Morgan!'], [8, 'Ho preso una palla di neve in faccia. È stato bellissimo.']] },
-    { intro: [[5, 'Questa è la bilancia dei regali: controlla che i due piatti siano UGUALI, così i pacchi partono in coppia.'], [5, 'Guarda: la bilancia prova da sola tutte le combinazioni. Mette e toglie i pacchi sui piatti, uno alla volta.'], [5, 'La lampada OBIETTIVO dice cosa dovrebbe succedere: accesa quando i piatti sono uguali, tutti e due vuoti o tutti e due pieni.'], [7, 'Ma la bilancia ha perso il cervello! Prendi lo spinotto rosso sul banco e infilalo in una presa: ogni presa è una porta logica.'], [5, 'Se la tua lampada fa sempre come quella OBIETTIVO, hai trovato la porta giusta. Se no, sfila lo spinotto e provane un\'altra!']],
-      win: [[5, 'Perfettamente in equilibrio! Era una XNOR, il comparatore!'], [8, 'Io peso esattamente… un elfo e mezzo.'], [7, 'Ultima macchina: il portone del magazzino. Tastino lo apre col pianoforte!']] },
-    { intro: [[6, 'Il portone si apre suonando la combinazione giusta sul pianoforte: A è il La, B il Si, C il Do e D il Re, proprio come nella notazione inglese!'], [6, 'Ricorda: A e B diversi, almeno uno tra C e D, ma MAI A e D insieme. Poi tieni Y a 1 per 2 secondi!']],
-      win: [[6, 'Si apre! Il magazzino è pieno di regali!'], ['S', 'Oh oh oh! Ce l\'avete fatta! Avete salvato il Natale!', 'wave'], ['S', 'Quella era una NAND, la porta universale: con le NAND si può costruire qualsiasi circuito.'], ['S', 'Venite in salotto: vi ho preparato latte e biscotti!']] }
+    { intro: [[0, 'Ciao, sono Lumino, e mi occupo dei lampioni del villaggio.', 'wave'], [0, 'La leva A muove il sole: su vale 1, giù vale 0. I lampioni sono l\'uscita, e l\'uscita si chiama Y.'], [0, 'Sposta la leva e guarda che cosa fanno i lampioni!']],
+      hint: 'Afferra la leva di zucchero e spostala avanti e indietro.',
+      found: [[0, 'Hai visto? Con il sole si spengono, senza sole si accendono. La porta NOT fa sempre il contrario!']], goal: 'Adesso abbassa il sole e lascia il villaggio illuminato.',
+      win: [[0, 'Che spettacolo! E guarda l\'albero: il primo anello è di nuovo acceso!'], [8, 'Anch\'io sono una porta NOT. Se mi dicono di non mangiare i biscotti, li mangio.']] },
+    { intro: [[1, 'Ehilà, sono Cannella! Qui si prepara la cioccolata calda per tutta la fabbrica.', 'wave'], [1, 'Ci vogliono il latte E il cacao. Ogni ruota apre un rubinetto: aperto vale 1, chiuso vale 0.'], [1, 'Prova tutte le combinazioni. La lavagna si ricorda quelle che hai trovato.']],
+      hint: 'Afferra una ruota e girala come un volante, fino in fondo.',
+      found: [[1, 'Solo latte, niente. Solo cacao, niente. La porta AND dà 1 soltanto quando ci sono tutti e due!']], goal: 'Apri tutti e due i rubinetti e riempiamo la tazza!',
+      win: [[1, 'Senti che profumo! Secondo anello acceso. La tazza sul banco è tua, bevila pure.'], [7, 'AND vuol dire E: questo E quello. Andiamo, il trenino ci aspetta!']] },
+    { intro: [[2, 'Ciuf ciuf! Io sono Fischietto, e il mio trenino va a carbone OPPURE a batteria.', 'wave'], [2, 'Il tasto verde accende il motore, cioè 1. Il tasto rosso lo spegne, cioè 0. Provali tutti!']],
+      hint: 'Premi i tasti colorati sul banco: verde accende, rosso spegne.',
+      found: [[2, 'Con un motore parte, e con due parte lo stesso. Alla porta OR basta un 1, uno qualsiasi!']], goal: 'Accendi almeno un motore e si parte!',
+      win: [[2, 'In carrozza! Terzo anello acceso!'], [8, 'La AND è severa, la OR è generosa. Io faccio il tifo per la OR.']] },
+    { intro: [[3, 'Io sono Bottone. La mia macchina sforna giocattoli senza sosta, e si ferma solo quando i sacchi sono pieni.', 'wave'], [3, 'Tutti e due, però! Se anche uno solo è vuoto, lei continua.'], [3, 'Un pacco dentro il sacco vale 1. Sacco vuoto, 0. Riempili e svuotali!']],
+      hint: 'Prendi un pacco dal banco e lascialo cadere dentro un sacco. Poi prova a toglierlo.',
+      found: [[3, 'È una AND con un NOT attaccato in fondo: NOT AND, cioè NAND. Dà 0 solo quando sono tutti e due a 1.']], goal: 'Togli un pacco, così la macchina riparte!',
+      win: [[3, 'Giocattoli per tutti! Quarto anello acceso!'], [7, 'Ti dico un segreto: con tante NAND messe insieme si costruisce qualsiasi porta. Nel tuo telefono ce ne sono miliardi.']] },
+    { intro: [[4, 'Parla piano... Io sono Nanna, e Stella deve riposare prima del viaggio.', 'wave'], [4, 'Si addormenta solo se non suona niente: né il tamburo, né la trombetta. Toccali per accenderli e spegnerli.']],
+      hint: 'Tocca il tamburo o la trombetta: ogni tocco li accende o li spegne.',
+      found: [[4, 'Basta un rumore solo e lei si sveglia. La NOR è una OR rovesciata: dà 1 soltanto quando sono tutti a 0.']], goal: 'E adesso silenzio. Spegnili tutti e due.',
+      win: [[4, 'Shhh, dorme come un ghiro. Quinto anello acceso!'], [8, 'Meno male che non russo io, altrimenti addio.']] },
+    { intro: [[5, 'Evviva, sono Girotondo! Questa è la mia giostra, e ha due chiavi.', 'wave'], [5, 'Funziona come la luce delle scale: un interruttore sotto e uno sopra. Appena ne giri uno, cambia tutto.'], [5, 'Gira le chiavi con il polso, oppure toccale. 1 è girata, 0 è dritta.']],
+      hint: 'Afferra una chiave e ruota il polso. Oppure toccala e basta.',
+      found: [[5, 'Chiavi uguali, giostra ferma. Chiavi diverse, giostra che gira! La XOR dà 1 solo se gli ingressi sono DIVERSI.']], goal: 'Lasciala girare: una chiave diversa dall\'altra!',
+      win: [[5, 'Si gira! Sesto anello acceso, ne manca uno solo!'], [7, 'OR dice almeno uno. XOR dice uno solo, non due. Sembra poco, ma cambia tutto.']] },
+    { intro: [[6, 'Ultima macchina, e anche la più furba! Io sono Guantino, e metto insieme i guanti.', 'wave'], [6, 'Ogni pulsante sceglie un colore: 0 è rosso, 1 è verde. La macchina li cuce solo se fanno il paio.']],
+      hint: 'Premi i due pulsanti: ognuno cambia il colore di un guanto.',
+      found: [[6, 'Rosso con rosso, sì. Verde con verde, sì. Diversi, no! La XNOR ti dice se due cose sono UGUALI.']], goal: 'Fammi un bel paio: due guanti dello stesso colore!',
+      win: [[6, 'Un paio perfetto, e te lo regalo: guardati le mani! Settimo anello acceso!'], [8, 'Sette su sette! Corriamo sotto l\'albero!']] }
   ],
-  living: [['S', 'Ecco qua: latte caldo e i famosi biscotti di Zenzero. Prendine uno e avvicinalo alla bocca!']],
-  livingAte: [['S', 'Buoni, vero? Il segreto è un pizzico di cannella… e tanta logica!', 'talk'], [7, 'Gnam gnam! Croccantissimi!'], [8, 'Shh… io ne ho già mangiati quattro. Non ditelo a nessuno!'], [0, 'Li ho sfornati io col forno che hai riparato!'], [7, 'Babbo Natale, la slitta è carica! Le renne scalpitano!'], ['S', 'Allora è ora di partire. Vieni a salutarmi fuori!', 'wave']],
-  yard: [['S', 'Eccoci fuori! Guarda che spettacolo: la slitta è carica e le renne scalpitano.', 'wave'], [8, 'Stella, la renna capofila, fa luce con la sua lanterna. Le altre la seguono in fila!'], ['S', 'Grazie di cuore, piccolo inventore. Con la logica hai salvato il Natale!', 'talk'], [7, 'E noi elfi ti nominiamo ufficialmente MAGO DELLE PORTE LOGICHE!', 'cheer'], ['S', 'Ora devo proprio andare: i bambini di tutto il mondo mi aspettano. Non dimenticare il Laboratorio: lì puoi provare tutte le porte quando vuoi!'], ['board'], ['S', 'Oh oh oh! Buon Natale a tutti!'], ['fly'], [7, 'Guarda! Vola tra le stelle!', 'cheer'], [8, 'Ciao Babbo! Portami un cappello nuovo!', 'cheer'], ['end']]
+  ask: [[7, 'Ne manca una sola! Prima di provarla, indovina: Y sarà 0 oppure 1?']],
+  right: ['Esatto! Adesso provala, così ne siamo sicuri.', 'Bravo, hai capito la regola! Provala e vedrai.', 'Giusto! Ragioni già come una porta logica.'],
+  wrong: ['Uhm, io dico di no. Provala e guarda che cosa succede.', 'Quasi! Prova la combinazione e scopri perché.'],
+  rescue: 'Ti do una mano io! Guarda bene la lavagna.',
+  tree: [['S', 'Oh oh oh! Sette macchine, sette anelli di luce. Sei stato straordinario!', 'wave'], ['S', 'Manca solo la stella, lassù in cima. E quella spetta a te: premi il grande pulsante rosso!']],
+  treeHint: 'Il pulsante rosso è proprio davanti a te. Premilo con tutta la mano!',
+  star: [[7, 'La stella! Si vede da tutto il Polo Nord!', 'cheer'], ['S', 'Adesso la slitta conosce la strada. Venite in salotto: il latte è caldo e i biscotti sono appena sfornati!']],
+  living: [['S', 'Vieni vicino al fuoco. Prendi un biscotto e portalo alla bocca, oppure bevi un sorso di latte!']],
+  livingAte: [['S', 'Buoni, vero? Cannella, zenzero e un pizzico di logica.', 'talk'], [7, 'Croccantissimi!'], [8, 'Io ne ho già mangiati quattro. Va bene, cinque.'], ['S', 'Si è fatto tardi. Usciamo, voglio salutarti prima di partire.', 'wave']],
+  yard: [['S', 'Senti che aria! La slitta è carica, e le renne non stanno più ferme.', 'wave'], [4, 'Davanti a tutte c\'è Stella. Si è svegliata giusto in tempo!'], ['S', 'Grazie, amico mio. Da stanotte sei ufficialmente un Mago delle Porte Logiche.', 'talk'], [7, 'Evviva il Mago!', 'cheer'], ['S', 'Ora devo andare: c\'è un mondo intero che aspetta.'], ['board'], ['S', 'Oh oh oh! Buon Natale a tutti!'], ['fly'], [7, 'Guarda, vola dentro l\'aurora!', 'cheer'], [8, 'Ciao Babbo! E portami un cappello nuovo!', 'cheer'], ['end']]
 };

@@ -17,7 +17,8 @@ class Prop {
     this.name = o.name || ''; this.kind = o.kind || 'prop'; this.sound = o.sound || 'wood'; this.respawnDelay = o.respawn ?? 12; this.behave = o.behave || null; this.area = o.area || 'house';
     this.mesh = o.mesh; scene.add(this.mesh); this.mesh.userData.target = this; this.mesh.userData.dynamic = true;
     this.half = o.half || null; this.sphere = o.sphere || 0; this.mass = o.mass;
-    const b = this.body = new CANNON.Body({ mass: o.mass, collisionFilterGroup: G_PROP, collisionFilterMask: MASK_PROP, linearDamping: 0.04, angularDamping: 0.12 });
+    this.mask = o.noPush ? MASK_PROP & ~G_HAND : MASK_PROP; // noPush: le dita non lo spingono via mentre si prova a prenderlo
+    const b = this.body = new CANNON.Body({ mass: o.mass, collisionFilterGroup: G_PROP, collisionFilterMask: this.mask, linearDamping: 0.04, angularDamping: 0.12 });
     b.addShape(this.sphere ? new CANNON.Sphere(this.sphere) : new CANNON.Box(new CANNON.Vec3(this.half[0], this.half[1], this.half[2])));
     b.sleepSpeedLimit = 0.12; b.sleepTimeLimit = 0.5; world.addBody(b);
     this.size = this.sphere ? this.sphere : Math.hypot(...this.half);
@@ -36,7 +37,7 @@ class Prop {
     if (v < 0.5) return; this.lastSnd = now; const [n, vref, vol, rate] = SOUNDS[this.sound]; synth.impact(n, Math.min(1, v / vref) * vol, rate * rnd(0.92, 1.08), this.mesh.position);
   }
   setPose(p, q) { const b = this.body; b.position.set(p.x, p.y, p.z); if (q) b.quaternion.set(q.x, q.y, q.z, q.w); b.velocity.setZero(); b.angularVelocity.setZero(); b.previousPosition.copy(b.position); b.interpolatedPosition.copy(b.position); b.wakeUp(); }
-  makeDynamic() { const b = this.body; b.type = CANNON.Body.DYNAMIC; b.collisionResponse = true; b.collisionFilterMask = MASK_PROP; b.updateMassProperties(); b.wakeUp(); }
+  makeDynamic() { const b = this.body; b.type = CANNON.Body.DYNAMIC; b.collisionResponse = true; b.collisionFilterMask = this.mask; b.updateMassProperties(); b.wakeUp(); }
   hide(v) {
     if (v) { this.detach(); this.state = 'hidden'; this.mesh.visible = false; const b = this.body; b.type = CANNON.Body.KINEMATIC; b.collisionResponse = false; b.collisionFilterMask = 0; b.velocity.setZero(); b.position.set(0, -50, 0); }
     else if (this.state === 'hidden') { this.state = 'free'; this.mesh.visible = true; this.respawnHome(false); }
@@ -84,7 +85,7 @@ class Prop {
   update(dt) {
     if (this.state === 'hidden') return;
     this.grabCool = Math.max(0, this.grabCool - dt);
-    if (this.unmaskT > 0) { this.unmaskT -= dt; if (this.unmaskT <= 0 && this.state === 'free') this.body.collisionFilterMask = MASK_PROP; }
+    if (this.unmaskT > 0) { this.unmaskT -= dt; if (this.unmaskT <= 0 && this.state === 'free') this.body.collisionFilterMask = this.mask; }
     if (this.state === 'free') {
       const p = this.body.position, B = AREA_BOUNDS[this.area];
       if (p.y < -0.5 || p.x < B.x0 || p.x > B.x1 || p.z < B.z0 || p.z > B.z1 || p.y > B.y1) this.respawnHome(true);

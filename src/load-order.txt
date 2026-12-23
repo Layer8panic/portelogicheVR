@@ -1,7 +1,6 @@
 core/01-base.js
 audio/02-synth.js
 audio/03-music.js
-audio/03b-tracks.js
 audio/04-voice.js
 logic/05-gates.js
 logic/06-story-data.js
@@ -10,6 +9,7 @@ core/08-textures.js
 core/09-materials.js
 core/10-geometry.js
 core/10b-assets.js
+core/10c-lod.js
 world/11-characters.js
 world/12-reindeer-sleigh.js
 world/13-outdoor.js

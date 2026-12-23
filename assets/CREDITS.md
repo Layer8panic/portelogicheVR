@@ -1,26 +1,23 @@
 # Crediti delle risorse
 
-Tutte le risorse esterne usate nel progetto sono rilasciate in **pubblico dominio (CC0 1.0)**: si possono usare, modificare e ridistribuire anche a scopo commerciale, senza obbligo di attribuzione. Le citiamo comunque per correttezza.
+Le risorse esterne sono in pubblico dominio (CC0 1.0), tranne dove è scritto diversamente. Le citiamo comunque tutte.
 
 ## Musiche (`assets/audio/music/`)
-Fonte: [OpenGameArt.org](https://opengameart.org), brani con licenza CC0 (copiati dai mirror CC0 di *zuujis-cc0* su GitHub). Volume normalizzato con ffmpeg.
+Canti di Natale di pubblico dominio, arrangiati e suonati per questo gioco da `tools/musica.py` con FluidSynth e il banco di suoni **FluidR3 GM** di Frank Wen (licenza MIT).
 
-| File | Brano | Autore | Dove si sente |
-|---|---|---|---|
-| `office.mp3` | *Bells of Winter* (Fantasy Song Pack Vol. 1) | troubadour | Ufficio di Babbo Natale |
-| `factory_a.mp3` | *Cheerful Christmas Time* | Tarush Singhal | Fabbrica (prime stazioni) |
-| `factory_b.mp3` | *Every Xmas Merry Xmas* | congusbongus | Fabbrica (ultime stazioni) e Laboratorio |
-| `living.mp3` | *Calm fireplace guitar song* | ShggothSlave | Salotto con latte e biscotti |
-| `finale.mp3` | *Merry Early Christmas* | Pro Sensory | Cortile e partenza della slitta |
-| `wind.mp3` | *Winter Wind* (ambiente) | wipics | Vento all'esterno |
-
-Se un file non si carica, il gioco usa un carillon sintetizzato in tempo reale (melodie tradizionali di pubblico dominio).
+| File | Brano | Dove si sente |
+|---|---|---|
+| `ufficio.mp3` | *We Wish You a Merry Christmas* (tradizionale inglese) | Ufficio |
+| `jingle.mp3` | *Jingle Bells* (J. L. Pierpont, 1857) | Stazioni 1 e 2 |
+| `deck.mp3` | *Deck the Halls* (tradizionale gallese) | Stazioni 3 e 4, Laboratorio |
+| `carol.mp3` | *Carol of the Bells* (M. Leontovyč, 1916) | Stazioni da 5 a 7 |
+| `albero.mp3` | *O Tannenbaum* (tradizionale tedesco) | Sotto l'albero |
+| `silent.mp3` | *Silent Night* (F. X. Gruber, 1818) | Salotto |
+| `slitta.mp3` | *We Wish You a Merry Christmas*, versione grande | Cortile e volo |
 
 ## Effetti sonori (`assets/audio/sfx/`)
-- 39 effetti da [**sfx-kit** di wyzowl](https://github.com/wyzowl/sfx-kit) – licenza CC0 1.0.
-- `crunch1-3.mp3` (passi sulla neve) da *58 random sound effects* su OpenGameArt – CC0.
-
-Se un file non si carica, viene usato il suono sintetizzato equivalente.
+- Effetti da [**sfx-kit** di wyzowl](https://github.com/wyzowl/sfx-kit), licenza CC0 1.0, e `crunch1-3` da *58 random sound effects* su OpenGameArt, CC0.
+- Tamburo, trombetta, giostra, carillon, trenino, note della tabella, vento, camino, passi e altri: prodotti da `tools/musica.py` (sintesi e FluidR3 GM, MIT).
 
 ## Voci (`assets/audio/voce/`)
 Voci sintetiche italiane generate con [Kokoro 82M](https://github.com/thewh1teagle/kokoro-onnx) (licenza Apache 2.0), poi trattate con ffmpeg. Nessuna persona reale è stata imitata.
@@ -35,10 +32,12 @@ Voci sintetiche italiane generate con [Kokoro 82M](https://github.com/thewh1teag
 - [three.js](https://threejs.org) r170 – licenza MIT
 - [cannon-es](https://github.com/pmndrs/cannon-es) 0.20 – licenza MIT
 
+- Modelli di mani e controller in `app/xr/`: [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) – licenza MIT
+
 Incluse in `app/app.js`, insieme al decodificatore Basis Universal (Apache 2.0) in `app/basis/`.
 
 ## Personaggi
 Babbo Natale, gli elfi e le renne sono modelli originali creati con il codice (nessun personaggio protetto da copyright). La renna capofila, *Stella*, porta una lanterna a forma di stella dorata.
 
 ## Video di presentazione
-`media/presentazione.mp4` è girato dentro il gioco, fotogramma per fotogramma. Voci: Kokoro (Apache 2.0). Musica ed effetti: quelli del gioco (CC0).
+`media/presentazione.mp4` è girato dentro il gioco, fotogramma per fotogramma. Voci: Kokoro (Apache 2.0). Musica ed effetti: quelli della versione 5 (CC0).

@@ -14,6 +14,7 @@ const QLEVELS = {
 };
 const quality = { name: 'alta', auto: true, get q() { return QLEVELS[this.name]; }, hooks: [] };
 { const u = new URLSearchParams(location.search).get('q'); if (QLEVELS[u]) { quality.name = u; quality.auto = false; } else if (IS_QUEST) quality.name = 'visore'; }
+const IS_LITE = quality.name === 'visore';
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -28,15 +29,15 @@ const BG = new THREE.Color(0x05070f); renderer.setClearColor(BG, 1); // lo sfond
 const fogRef = new THREE.FogExp2(0x141d33, 0.0065); scene.fog = fogRef;
 const pmrem = new THREE.PMREMGenerator(renderer);
 const rig = new THREE.Group(); scene.add(rig);
-const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.03, 700);
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.03, 700);
 camera.position.set(0, 1.6, 0); rig.add(camera);
-const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.maxDistance = 3; controls.enablePan = false;
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.enablePan = controls.enableZoom = false; controls.rotateSpeed = 0.45; controls.minDistance = controls.maxDistance = 0.05; // si guarda intorno da fermi, come con la testa
 // luce chiave con ombre: la proiettano solo le cose che si muovono, le ombre di stanze e mobili sono già nella luce precalcolata
 const keyLight = new THREE.DirectionalLight(0xffffff, 0.5); keyLight.castShadow = true; keyLight.shadow.radius = 4; keyLight.shadow.bias = -0.0006; keyLight.shadow.normalBias = 0.012;
 { const c = keyLight.shadow.camera; c.left = c.bottom = -4.5; c.right = c.top = 4.5; c.near = 0.5; c.far = 24; }
 scene.add(keyLight, keyLight.target);
 const KEY = { dir: new THREE.Vector3(0.25, 1, 0.2).normalize(), half: 4.5 };
-const G = { uTime: { value: 0 }, uKeyPos: { value: new THREE.Vector3(0, 5, 0) }, uKeyCol: { value: new THREE.Color(1, 1, 1) }, uLmGain: { value: 1 }, uKeyView: { value: new THREE.Vector3() } };
+const G = { uTime: { value: 0 }, uKeyPos: { value: new THREE.Vector3(0, 5, 0) }, uKeyCol: { value: new THREE.Color(1, 1, 1) }, uLmGain: { value: 1 }, uTree: { value: 0 }, uKeyView: { value: new THREE.Vector3() } };
 function updateKeyLight(focus) {
   // la finestra delle ombre segue il giocatore a scatti di un texel, così i bordi non tremolano
   const st = KEY.half * 2 / quality.q.shadow * 4, fx = Math.round(focus.x / st) * st, fz = Math.round(focus.z / st) * st;

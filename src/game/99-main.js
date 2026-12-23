@@ -7,24 +7,20 @@ function init() {
   buildOutdoor(); buildHouseExterior(); buildYard(); buildHouseInterior(); buildFactory();
   for (let i = 0; i < 7; i++) new Station(i);
   buildLab();
-  stations.forEach(s => { if (s.panel) s.panel.init(); });
   board = new Board(); buildTeam(); buildCharacters(); buildProps();
-  endPanel = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(1024, 512, (g, w, h) => { g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(0, 0, w, h); g.shadowColor = '#ffb030'; g.shadowBlur = 30; g.fillStyle = '#ffe08a'; g.font = `900 150px ${ROUNDF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BUON NATALE!', w / 2, h * 0.4); g.font = `700 60px ${ROUNDF}`; g.fillStyle = '#fff'; g.fillText('Hai salvato il Natale con la logica', w / 2, h * 0.72); }), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
-  endPanel.scale.set(24, 12, 1); endPanel.visible = false; scene.add(endPanel);
-  nextBtn3D = new FloatButton('AVANTI ▶', 0x1fbf5a, () => skipLine());
-  restartBtn = new FloatButton('RICOMINCIA ↺', 0xff6a5a, () => startIntro()); restartBtn.hide();
-  helpBtn = new FloatButton('AIUTO 💡', 0xffb020, () => helpStation()); helpBtn.hide(); nextBtn3D.hide();
-  labBtn = new FloatButton('LABORATORIO 🧪', 0x3a8aff, () => goLab()); labBtn.hide(); labBtn.side = 0.15; restartBtn.side = -0.15;
-  contBtn = new FloatButton('CONTINUA ▶', 0x1fbf5a, () => leaveLab()); contBtn.hide();
-  stations.forEach(s => s.reset()); progress(0.82);
+  { const c = mkCanvas(1536, 640), tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; endPanel = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false })); endPanel.userData.c = c; endPanel.scale.set(15, 6.25, 1); endPanel.visible = false; endPanel.renderOrder = 9; scene.add(endPanel); }
+  restartBtn = new FloatButton('RICOMINCIA', 0xff6a5a, () => startIntro()); labBtn = new FloatButton('LABORATORIO', 0x3a8aff, () => goLab()); labBtn.side = 0.17; restartBtn.side = -0.17;
+  quizL = new FloatButton('0', 0xff4030, () => quizL.onPick()); quizR = new FloatButton('1', 0x28d060, () => quizR.onPick()); [restartBtn, labBtn, quizL, quizR].forEach(b => b.hide());
+  stations.forEach(s => s.reset()); tree.set(0, true); tree.star(0); progress(0.82);
   // luce precalcolata: prima la casa con il cortile, poi la fabbrica
   const recvHome = [...bakeStatic(houseGroup), ...bakeStatic(houseExt), ...bakeStatic(yardGroup), outdoor.userData.far]; lmApply('home', recvHome);
-  const recvF = bakeStatic(factoryGroup); lmApply('factory', recvF);
+  const recvF = bakeStatic(factoryGroup); stations.forEach(s => s.split()); lab.split(); if (LITE) lodFuse(team.group); lmApply('factory', recvF);
   // la zoccolatura non deve sbarrare il portone del magazzino: si tolgono i triangoli davanti al vano
   for (const m of recvF) { const p = m.geometry.attributes.position, ix = m.geometry.index; if (m.userData.plane || !ix) continue; const keep = [], out = i => p.getZ(i) < -49.85 && p.getZ(i) > -50.05 && p.getY(i) < 1.2 && Math.abs(p.getX(i)) < 1.62; let cut = 0; for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if ((m.material.userData.fx || m.material.metalness > 0.9) && t.every(out)) cut++; else keep.push(...t); } if (cut) m.geometry.setIndex(keep); }
   // solo le cose che si muovono proiettano ombre in tempo reale
-  const cast = r => r.traverse(o => { if (o.isMesh && !(o.material && (o.material.transparent || o.material.userData && o.material.userData.isFur))) { o.castShadow = true; o.receiveShadow = true; } });
-  [santa.root, ...elves.map(e => e.root), team.group, ...props.map(p => p.mesh), ...stations.map(s => s.dyn), ...hinges.map(h => h.group)].forEach(cast);
+  const big = o => { if (!LITE) return true; o.geometry.computeBoundingSphere(); return o.geometry.boundingSphere.radius * o.scale.x > 0.1; }; // nel visore i pezzetti non fanno ombra
+  const cast = r => r.traverse(o => { if (o.isMesh && big(o) && !(o.material && (o.material.transparent || o.material.userData && o.material.userData.isFur))) { o.castShadow = true; o.receiveShadow = true; } });
+  [santa.root, ...elves.map(e => e.root), ...(LITE ? [] : [team.group]), ...props.map(p => p.mesh), ...stations.map(s => s.dyn)].forEach(cast);
   progress(0.9); const vis = [santa.root, ...elves.map(e => e.root), team.group, ...props.map(p => p.mesh), snowfall.points], was = vis.map(o => o.visible); vis.forEach(o => { o.visible = false; });
   for (const a of ['house', 'yard', 'factory']) { setArea(a); captureEnv(a); captureEnv(a); }
   vis.forEach((o, i) => { o.visible = was[i]; });
@@ -37,6 +33,12 @@ voice.index(); init(); setupXR(); startIntro();
 const clock = new THREE.Clock(); const _m4c = new THREE.Matrix4(), _euc = new THREE.Euler();
 const errSeen = new Set();
 function safe(tag, fn) { try { fn(); } catch (e) { if (!errSeen.has(tag + e.message)) { errSeen.add(tag + e.message); console.error(tag, e); const el = document.getElementById('err'); if (el && errSeen.size < 6) el.textContent += '⚠ ' + tag + ': ' + e.message + '\n'; } } }
+// nessuno sta mai dentro qualcun altro: chi è troppo vicino si scosta piano, anche dal giocatore
+function keepApart(dt) {
+  const L = [santa, ...elves].filter(c => c.root.visible && !c.seat), r = c => c.kind === 'santa' ? 0.46 : 0.31;
+  for (let i = 0; i < L.length; i++) { const a = L[i].root.position; for (let j = i + 1; j < L.length; j++) { const b = L[j].root.position, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, o = r(L[i]) + r(L[j]) - d; if (o <= 0) continue; const k = Math.min(o, dt * 1.2) / d * 0.5, wa = L[i].walk ? 1.6 : 1, wb = L[j].walk ? 1.6 : 1; a.x -= dx * k * wa; a.z -= dz * k * wa; b.x += dx * k * wb; b.z += dz * k * wb; }
+    if (game.phase === 'travel') continue; const dx = a.x - headPosV.x, dz = a.z - headPosV.z, d = Math.hypot(dx, dz) || 0.01, o = r(L[i]) + 0.36 - d; if (o > 0) { const k = Math.min(o, dt * 1.4) / d; a.x += dx * k; a.z += dz * k; } }
+}
 // un fotogramma del gioco (separato per poter registrare il video di presentazione a passo fisso)
 function mainFrame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
@@ -52,20 +54,10 @@ function mainFrame() {
   // storia e stazioni
   safe('story', () => { updateTweens(dt); updateSeq(dt); });
   safe('stations', () => {
-  const cur = game.stIdx >= 0 ? stations[game.stIdx] : null;
-  for (const s of stations) s.update(dt, t, game.area === 'factory', s === cur);
-  updateLab(dt, t);
-  devices.forEach(d => d.update(dt)); hinges.forEach(h => h.update(dt));
-  if (cur && game.area === 'factory') {
-    if (game.phase === 'play' && !cur.solved) {
-      const C = cur.cfg;
-      if (C.hold) { if (cur.output.value) { cur.holdT += dt; cur.msg = ['Tieni il segnale…', CSS_WAIT]; if (cur.holdT >= C.hold) { cur.holdT = C.hold; stationSolved(cur); } } else { if (cur.holdT > 0.3) { synth.play('error', 0.5); cur.msg = ['✗ Segnale interrotto! Riprova', CSS_FALSE]; } cur.holdT = 0; } }
-      else if (C.plug) { if (cur.panel.locked) { cur.quickT += dt; if (cur.quickT > 0.8) stationSolved(cur); } else cur.quickT = 0; }
-      else { if (cur.output.value) { cur.quickT += dt; if (cur.quickT > 0.35) stationSolved(cur); } else cur.quickT = 0; }
-    }
-    if (game.phase === 'play' && !cur.solved) coach(cur, dt);
-    board.update(cur, game);
-  }
+  const cur = game.stIdx >= 0 ? stations[game.stIdx] : null, F = game.area === 'factory';
+  for (const s of stations) s.update(dt, t, F);
+  updateLOD(dt, headPosV); devices.forEach(d => d.update(dt)); updateLab(dt, t); if (F) { tree.update(dt, t); starBtn.update(dt, t); }
+  if (cur && F) { if (game.phase === 'play') playStation(cur, dt); board.update(cur, dt); }
   });
   safe('physics', () => {
   for (const p of props) if (p.state === 'held' && p.holder) p.drive(dt);
@@ -73,15 +65,12 @@ function mainFrame() {
   for (const p of props) p.update(dt);
   });
   safe('chars', () => {
-  if (santa.root.visible) santa.update(dt, t, headPosV); for (const e of elves) if (e.root.visible) e.update(dt, t, headPosV);
+  keepApart(dt); if (santa.root.visible) santa.update(dt, t, headPosV); for (const e of elves) if (e.root.visible) e.update(dt, t, headPosV);
   updateEaters(dt, t);
   });
   safe('buttons', () => {
-  const talking = !!game.cur && (Array.isArray(game.cur) || game.cur.skippable);
-  const cs = game.stIdx >= 0 ? stations[game.stIdx] : null;
-  if (game.phase === 'play' && cs && !cs.solved) game.playT = (game.playT || 0) + dt; else game.playT = 0;
-  const showHelp = game.phase === 'play' && game.playT > 40, showEndB = game.phase === 'end';
-  for (const [b, on] of [[nextBtn3D, talking && !showEndB], [helpBtn, showHelp && !talking], [restartBtn, showEndB], [labBtn, showEndB], [contBtn, game.phase === 'lab' && !talking]]) { if (on) { b.group.visible = true; b.follow(dt, headPosV); } else if (b.group.visible || b.wasVisible) b.hide(); }
+  const end = game.phase === 'end'; for (const b of [restartBtn, labBtn]) { if (end) { b.group.visible = true; b.follow(dt, headPosV); } else if (b.group.visible || b.wasVisible) b.hide(); }
+  for (const b of [quizL, quizR, lab.again]) if (b && b.group.visible) b.still(dt);
   });
   safe('world', () => {
   if (game.area !== 'factory') {
@@ -99,12 +88,12 @@ function mainFrame() {
     for (let k = 0; k < C.n; k++) { const a = C.t + k / C.n * TAU; m4.compose(_v1.set(Math.cos(a) * 9.3, 5.95 + Math.sin(a * 3 + k) * 0.03, -40 + Math.sin(a) * 9.3), _q1.setFromEuler(eu.set(0, -a, 0)), _v2.set(1, 1, 1)); C.gb.setMatrixAt(k, m4); _v1.y += 0.17; m4.compose(_v1, _q1, _v2); C.rb.setMatrixAt(k, m4); }
     C.gb.instanceMatrix.needsUpdate = true; C.rb.instanceMatrix.needsUpdate = true;
     factoryFx.stars.forEach((s, k) => { s.rotation.y += dt * 0.4; s.position.y = 6.9 + Math.sin(t * 1.2 + k) * 0.08; });
-    if (factoryFx.tree.userData.star) factoryFx.tree.userData.star.rotation.y += dt * 0.5;
+    factoryFx.tree.userData.star.rotation.y = Math.atan2(headPosV.x, headPosV.z + 40) + 0.45 * Math.sin(t * 0.6);
   }
   if (game.endShown) { endPanel.material.opacity = Math.min(1, (endPanel.material.opacity || 0) + dt * 0.5); }
-  bursts.update(dt); snowfall.update(dt, t, headPosV); skyDome.position.copy(headPosV); moon.position.set(headPosV.x + 150, 175, headPosV.z + 250); updateKeyLight(headPosV); G.uLmGain.value = game.area === 'house' ? 1 + 0.035 * Math.sin(t * 11) * Math.sin(t * 4.3) : 1; governor(dt);
+  bursts.update(dt); snowfall.update(dt, t, headPosV); skyGroup.position.copy(headPosV); updateKeyLight(headPosV); G.uLmGain.value = game.area === 'house' ? 1 + 0.035 * Math.sin(t * 11) * Math.sin(t * 4.3) : 1; governor(dt);
   });
-  safe('audio', () => { updateAmbience(t); music.update(); syncLights(); });
+  safe('audio', () => { const talk = speaking(); music.update(talk, updateAmbience(talk)); syncLights(); });
   if (window.__cine) window.__cine(dt, t); // telecamera della modalità ripresa (solo per il video)
   else if (!renderer.xr.isPresenting) { controls.update(); rig.updateMatrixWorld(); camera.lookAt(rig.localToWorld(_v7.copy(controls.target))); } // il bersaglio di OrbitControls è nelle coordinate del rig
   if (!window.__skip) renderFrame(t);

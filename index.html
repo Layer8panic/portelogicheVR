@@ -5,31 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Esperienza WebXR per Meta Quest: impara le porte logiche aiutando gli elfi nella fabbrica di Babbo Natale.">
 <title>Porte Logiche VR – La Fabbrica di Babbo Natale</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="ui">
   <h1>🎄 La Fabbrica di Babbo Natale</h1>
-  <h2>È la Vigilia di Natale e una tempesta di neve ha bloccato la fabbrica dei giocattoli. Babbo Natale ha bisogno di te: rimetti in moto le macchine degli elfi con le porte logiche, poi festeggia con latte e biscotti e guarda partire la slitta!</h2>
+  <h2>È la Vigilia, e la tempesta ha spento il Grande Albero. Aiuta gli elfi a rimettere in moto le sette macchine: ognuna funziona con una porta logica e ridà all'albero un anello di luci. Poi accendi la stella e guarda partire la slitta!</h2>
   <button id="vrBtn" class="big" disabled>Caricamento…</button>
   <div class="sec">Come si gioca</div>
   <ul>
-    <li><b>Mani:</b> chiudi la mano (o fai pinza) per afferrare. Gira i rubinetti e le chiavi, premi i tasti 1 e 0, collega i cavi, suona i tasti del pianoforte.</li>
-    <li><b>Da lontano:</b> punta e fai pinza (o grilletto) per premere o attirare oggetti; punta il pavimento per teletrasportarti.</li>
-    <li><b>Joystick:</b> sinistro cammina, destro gira a scatti. Il bottone <b>AVANTI ▶</b> fa proseguire i dialoghi.</li>
+    <li><b>Mani:</b> chiudi la mano (o fai pinza) per afferrare leve, rubinetti, chiavi e pacchi. Pulsanti e strumenti si premono con le dita.</li>
+    <li><b>Da lontano:</b> punta e fai pinza (o grilletto) per premere o attirare un oggetto; punta il pavimento per teletrasportarti.</li>
+    <li><b>Controller:</b> joystick sinistro cammina, destro gira a scatti, <b>A</b> salta la battuta.</li>
+    <li><b>La storia va avanti da sola:</b> prova tutte le combinazioni e lascia la macchina accesa.</li>
   </ul>
   <div class="sec">Docente: vai a…</div>
   <div class="row">
     <button data-go="intro">🏠 Ufficio</button><button data-go="s0">1 NOT</button><button data-go="s1">2 AND</button><button data-go="s2">3 OR</button>
-    <button data-go="s3">4 XOR</button><button data-go="s4">5 NOR</button><button data-go="s5">6 XNOR</button><button data-go="s6">7 NAND</button>
-    <button data-go="lab">🧪 Laboratorio</button><button data-go="living">🥛 Salotto</button><button data-go="yard">🛷 Slitta</button><button id="nextBtn">▶ Avanti</button><button id="tidyBtn">🧹 Riordina</button>
+    <button data-go="s3">4 NAND</button><button data-go="s4">5 NOR</button><button data-go="s5">6 XOR</button><button data-go="s6">7 XNOR</button>
+    <button data-go="lab">🧪 Laboratorio</button><button data-go="tree">🎄 Albero</button><button data-go="living">🥛 Salotto</button><button data-go="yard">🛷 Slitta</button><button id="nextBtn">⏭ Salta battuta</button><button id="tidyBtn">🧹 Riordina</button>
   </div>
   <div class="row">
     <button id="musicBtn">🎵 Musica: sì</button><button id="voiceBtn">🗣 Voci: sì</button><button id="audioBtn">🔊 Audio</button><button id="qualBtn">✨ Grafica: auto</button><button id="photoBtn">📷 Foto 8K</button><button id="moveBtn">🚶 Fluido: sì</button>
   </div>
-  <p>Al PC: trascina gli oggetti (rotellina = distanza), clic su comandi e pulsanti, trascina il vuoto per guardarti intorno. <kbd>Invio</kbd> = Avanti, <kbd>A</kbd>–<kbd>D</kbd> = ingressi.</p>
+  <p>Al PC: trascina gli oggetti (rotellina = distanza), clic su comandi e pulsanti, trascina il vuoto per guardarti intorno, rotellina per lo zoom, frecce per camminare. <kbd>A</kbd> e <kbd>B</kbd> = ingressi, <kbd>Invio</kbd> = salta battuta.</p>
   <p>Per la LIM: sul visore usa <b>Trasmetti</b> verso il PC collegato alla lavagna.</p>
-  <p class="credits">Musiche, suoni e texture CC0, voci Kokoro: <a href="assets/CREDITS.md">crediti</a> · <a href="docs/GUIDA_DOCENTE.md">guida per il docente</a></p>
+  <p class="credits">Musiche tradizionali, suoni e texture liberi, voci Kokoro: <a href="assets/CREDITS.md">crediti</a> · <a href="docs/GUIDA_DOCENTE.md">guida per il docente</a></p>
   <div id="err"></div>
 </div>
 <button id="toggleUi">☰</button>
@@ -39,6 +40,6 @@
   window.addEventListener('error', e => { const el = document.getElementById('err'); if (el) el.textContent += '⚠ ' + (e.message || e) + '\n'; });
   window.addEventListener('unhandledrejection', e => { const el = document.getElementById('err'); if (el) el.textContent += '⚠ ' + (e.reason && e.reason.message || e.reason) + '\n'; });
 </script>
-<script type="module" src="app/app.js?v=5.0.0"></script>
+<script type="module" src="app/app.js?v=6.0.0"></script>
 </body>
 </html>

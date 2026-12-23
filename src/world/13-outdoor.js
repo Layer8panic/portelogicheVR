@@ -5,52 +5,66 @@
 const AREAS = { house: null, factory: null, yard: null };
 const houseGroup = new THREE.Group(), houseExt = new THREE.Group(), yardGroup = new THREE.Group(), factoryGroup = new THREE.Group(), outdoor = new THREE.Group();
 scene.add(houseGroup, houseExt, yardGroup, factoryGroup, outdoor);
-const skyMat = new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: G.uTime },
-  vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `
-    uniform float uTime; varying vec3 vDir;
-    float h1(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
-    float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }
-    float fb(vec3 p){ return n3(p)*.5 + n3(p*2.1)*.27 + n3(p*4.3)*.14; }
-    vec3 stars(vec3 d, float k, float dens){ vec3 p = d * k, i = floor(p), f = fract(p) - .5; float h = h1(i); if (h > dens) return vec3(0.); vec3 o = (vec3(h1(i+3.1),h1(i+7.7),h1(i+1.9)) - .5) * .6; float r = length(f - o), w = fwidth(r) * .7 + .05; float tw = .75 + .25*sin(uTime*(1.5+h*900.) + h*6e3); vec3 c = mix(vec3(.65,.78,1.), vec3(1.,.82,.6), h1(i+11.)); return c * smoothstep(w, 0., r) * pow(h1(i+5.), 4.) * tw; }
-    void main(){
-      vec3 d = normalize(vDir); float h = max(d.y, 0.0), up = smoothstep(0.02, 0.3, d.y);
-      vec3 col = mix(vec3(0.030,0.046,0.095), vec3(0.0022,0.0042,0.016), pow(h, 0.42));
-      float mw = exp(-pow(dot(d, normalize(vec3(.75,.35,-.55)))*3.2, 2.)); float mn = fb(d*5.);
-      col += vec3(.020,.022,.034) * mw * mn * mn * 3.4 * up;
-      col += (stars(d, 150., .10) * 3.2 + stars(d, 70., .035) * 6. + stars(d, 260., .10 + .25*mw) * 1.2) * up;
-      if (d.y > 0.02) { vec3 au = vec3(0.); vec2 q = d.xz / (d.y + 0.16);
-        for (int k = 0; k < 5; k++) { float fk = float(k), s = 1. + fk * .11; vec2 p = q * s; float warp = fb(vec3(p*.5, uTime*.02)) * 2.6; float line = p.y*.75 + p.x*.32 + warp; float cur = exp(-pow(abs(fract(line*.42 + .3) - .5) * (7.5 - fk*.5), 2.)); float ray = .35 + .65*n3(vec3(p.x*9. + warp*3., p.y*2.2, uTime*.16));
-          au += mix(vec3(.05,.95,.42), vec3(.46,.14,.80), fk/4.5) * cur * ray * (1. - fk*.15); }
-        col += au * .060 * smoothstep(.04,.26,d.y) * smoothstep(1.,.45,d.y); }
-      gl_FragColor = vec4(col, 1.0);
+// Cielo della notte polare, tutto geometria: una cupola sfumata, stelle vere (punti) e l'aurora
+// fatta di grandi tende di luce che ondeggiano. Resta nitido e stabile anche nel visore.
+const SKY_OUT = `
       #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`
-});
-const skyDome = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), skyMat); skyDome.frustumCulled = false; { const g = new THREE.Group(); g.renderOrder = 4; scene.add(g); g.add(skyDome); } // il cielo per ultimo: si disegna solo dove non c'è altro davanti
-const moon = new THREE.Sprite(new THREE.SpriteMaterial({ color: new THREE.Color(3, 2.9, 2.7), map: canvasTex(512, 512, g => { const gr = g.createRadialGradient(256, 256, 60, 256, 256, 256); gr.addColorStop(0, 'rgba(190,205,240,0.30)'); gr.addColorStop(0.35, 'rgba(150,175,230,0.10)'); gr.addColorStop(1, 'rgba(120,150,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512); g.save(); g.beginPath(); g.arc(256, 256, 62, 0, TAU); g.clip(); g.fillStyle = '#e8e4d8'; g.fillRect(180, 180, 152, 152); srand(8); for (let k = 0; k < 60; k++) { const r = srr(3, 20); g.fillStyle = `rgba(${sr() < 0.6 ? '120,120,125' : '255,252,240'},${srr(0.05, 0.2)})`; g.beginPath(); g.arc(srr(195, 317), srr(195, 317), r, 0, TAU); g.fill(); } const sh = g.createRadialGradient(236, 240, 20, 256, 256, 64); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(30,36,60,0.35)'); g.fillStyle = sh; g.fillRect(180, 180, 152, 152); g.restore(); }), transparent: true, fog: false, depthWrite: false }));
-moon.scale.set(56, 56, 1); moon.renderOrder = -9; moon.position.set(-90, 120, 160); scene.add(moon);
-// neve che cade intorno al giocatore, esclusa dentro gli edifici
-const BUILDINGS = [{ x0: -4.4, x1: 4.4, z0: -4.4, z1: 4.4, y: 6 }, { x0: -12.4, x1: 12.4, z0: -50.4, z1: -29.6, y: 9 }];
-const snowfall = { n: 1800 };
-{
-  const p = new Float32Array(snowfall.n * 3); snowfall.sp = new Float32Array(snowfall.n);
-  for (let i = 0; i < snowfall.n; i++) { snowfall.sp[i] = rnd(0.5, 1.2); p[i * 3] = rnd(-16, 16); p[i * 3 + 1] = rnd(0, 12); p[i * 3 + 2] = rnd(-16, 16); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  snowfall.points = new THREE.Points(g, new THREE.PointsMaterial({ map: TEX.soft, size: 0.036, transparent: true, depthWrite: false, opacity: 0.85, color: 0xdfe8ff }));
-  snowfall.points.frustumCulled = false; scene.add(snowfall.points);
+      #include <colorspace_fragment>`;
+const skyGroup = new THREE.Group(); skyGroup.renderOrder = 4; scene.add(skyGroup);
+const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `varying vec3 vDir;
+    void main(){ vec3 d = normalize(vDir); float h = max(d.y, 0.0); vec3 col = mix(vec3(0.034, 0.060, 0.115), vec3(0.0035, 0.0075, 0.026), pow(h, 0.45));
+      col += vec3(0.010, 0.050, 0.034) * exp(-pow((h - 0.30) * 3.2, 2.0)); // chiarore verde dell'aurora sull'orizzonte
+      col += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.0016; // toglie le righe nelle sfumature
+      gl_FragColor = vec4(max(col, 0.0), 1.0);${SKY_OUT} }` });
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), skyMat); skyDome.frustumCulled = false; skyDome.renderOrder = 0; skyGroup.add(skyDome);
+const skyU = { uPx: { value: 1 }, uTime: G.uTime }; quality.hooks.push(() => { skyU.uPx.value = Math.max(1, renderer.domElement.height / 1080); });
+{ // stelle: grandezza fissa in pixel, bordo morbido, un leggero tremolio
+  const N = 2400, p = [], c = [], q = []; srand(1904);
+  for (let i = 0; i < N; i++) { const y = Math.pow(sr(), 0.8) * 0.97 + 0.03, a = sr() * TAU, r = Math.sqrt(1 - y * y), m = Math.pow(sr(), 7), w = sr(); p.push(Math.cos(a) * r * 380, y * 380, Math.sin(a) * r * 380); const b = 0.16 + 1.5 * m; c.push(b * lerp(0.72, 1, w), b * lerp(0.84, 0.9, w), b * lerp(1.1, 0.72, w)); q.push(1.7 + 2.6 * m, sr() * TAU); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 2));
+  const st = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: skyU, vertexShader: 'attribute vec3 color; attribute vec2 q; uniform float uPx, uTime; varying vec3 vC; void main(){ vC = color * (0.84 + 0.16 * sin(uTime * (0.7 + fract(q.y * 7.0)) + q.y)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = q.x * 1.5 * uPx; }',
+    fragmentShader: `varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, r); gl_FragColor = vec4(vC * a * a * 2.2, 1.0);${SKY_OUT} }` })); st.frustumCulled = false; st.renderOrder = 1; skyGroup.add(st);
 }
-snowfall.update = function (dt, t, c) {
-  const a = this.points.geometry.attributes.position.array;
-  for (let i = 0; i < this.n; i++) {
-    const k = i * 3; a[k + 1] -= this.sp[i] * 0.8 * dt; a[k] += (0.35 + Math.sin(t * 0.7 + i) * 0.35) * dt; a[k + 2] += Math.cos(t * 0.5 + i * 0.7) * 0.2 * dt;
-    if (a[k + 1] < 0 || Math.abs(a[k] - c.x) > 16 || Math.abs(a[k + 2] - c.z) > 16) { a[k] = c.x + rnd(-16, 16); a[k + 1] = rnd(6, 12); a[k + 2] = c.z + rnd(-16, 16); }
-    for (const b of BUILDINGS) if (a[k] > b.x0 && a[k] < b.x1 && a[k + 2] > b.z0 && a[k + 2] < b.z1 && a[k + 1] < b.y) { a[k + 1] = -50; break; }
-  }
-  this.points.geometry.attributes.position.needsUpdate = true;
-};
+// aurora: ogni tenda segue una linea nel cielo (da A a B), ondeggia lentamente e ha raggi verticali
+const AURORA = [ // xA, zA, xB, zB, quota, altezza, forza, seme
+  [-330, 190, 330, 235, 104, 150, 1.0, 1.3], [-250, 300, 290, 170, 150, 170, 0.7, 4.1], [-320, -240, 330, -180, 108, 165, 1.0, 7.7], [-240, -90, 260, -210, 170, 150, 0.75, 2.6], [-215, -280, -235, 290, 112, 150, 0.85, 5.2], [225, -290, 215, 270, 118, 150, 0.8, 9.4], [-190, 40, 210, -30, 205, 120, 0.6, 6.5]];
+const auroraMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: G.uTime },
+  vertexShader: `attribute vec4 path; attribute vec4 par; varying vec2 vU; varying vec2 vS; uniform float uTime;
+    void main(){ float u = uv.x, s = par.w, t = uTime; vec2 a = path.xy, b = path.zw, d = normalize(b - a), n = vec2(-d.y, d.x);
+      float w = sin(u * 6.0 + s + t * 0.045) * 42.0 + sin(u * 13.0 - s * 2.0 + t * 0.07) * 20.0 + sin(u * 31.0 + s * 3.0 - t * 0.11) * 6.0;
+      vec2 p = mix(a, b, u) + n * w + d * sin(u * 17.0 + s + t * 0.06) * 14.0; float H = par.y * (0.62 + 0.38 * sin(u * 9.0 + s * 1.7 + t * 0.05));
+      float y = par.x + sin(u * 5.0 + s * 2.3 + t * 0.03) * 15.0 + uv.y * H; p += n * uv.y * 16.0; vU = uv; vS = vec2(s, par.z);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, y, p.y, 1.0); }`,
+  fragmentShader: `varying vec2 vU; varying vec2 vS; uniform float uTime;
+    float h(float n){ return fract(sin(n * 127.1) * 43758.5453); } float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h(i), h(i + 1.0), f); }
+    void main(){ float u = vU.x, v = vU.y, s = vS.x * 17.0, t = uTime;
+      float ray = 0.45 * n1(u * 46.0 + s + t * 0.22) + 0.35 * n1(u * 118.0 - s - t * 0.33) + 0.20 * n1(u * 260.0 + s * 3.0 + t * 0.5);
+      float glow = 0.35 + 0.65 * n1(u * 7.0 + s + t * 0.06); float len = 0.35 + 0.65 * ray;
+      float prof = smoothstep(0.0, 0.055, v) * exp(-v * 2.6 / len) * smoothstep(1.0, 0.7, v);
+      float e = smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.84, u);
+      vec3 c = mix(vec3(0.06, 0.95, 0.42), vec3(0.08, 0.62, 0.78), smoothstep(0.08, 0.36, v)); c = mix(c, vec3(0.52, 0.16, 0.86), smoothstep(0.26, 0.66, v)); c += vec3(0.75, 0.10, 0.35) * smoothstep(0.05, 0.0, v) * 0.35;
+      gl_FragColor = vec4(c * prof * e * glow * (0.35 + ray * 1.1) * vS.y * 0.40, 1.0);${SKY_OUT} }` });
+{ const L = AURORA.map(A => { const g = new THREE.PlaneGeometry(1, 1, 220, 14), n = g.attributes.position.count, pa = new Float32Array(n * 4), pr = new Float32Array(n * 4); for (let i = 0; i < n; i++) { pa.set(A.slice(0, 4), i * 4); pr.set(A.slice(4), i * 4); } g.setAttribute('path', new THREE.BufferAttribute(pa, 4)); g.setAttribute('par', new THREE.BufferAttribute(pr, 4)); return g; }); const m = new THREE.Mesh(mergeGeometries(L), auroraMat); m.frustumCulled = false; m.renderOrder = 2; m.raycast = () => {}; skyGroup.add(m); }
+const moon = new THREE.Sprite(new THREE.SpriteMaterial({ color: new THREE.Color(3, 2.9, 2.7), map: canvasTex(512, 512, g => { const gr = g.createRadialGradient(256, 256, 60, 256, 256, 256); gr.addColorStop(0, 'rgba(190,205,240,0.30)'); gr.addColorStop(0.35, 'rgba(150,175,230,0.10)'); gr.addColorStop(1, 'rgba(120,150,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512); g.save(); g.beginPath(); g.arc(256, 256, 62, 0, TAU); g.clip(); g.fillStyle = '#e8e4d8'; g.fillRect(180, 180, 152, 152); srand(8); for (let k = 0; k < 60; k++) { const r = srr(3, 20); g.fillStyle = `rgba(${sr() < 0.6 ? '120,120,125' : '255,252,240'},${srr(0.05, 0.2)})`; g.beginPath(); g.arc(srr(195, 317), srr(195, 317), r, 0, TAU); g.fill(); } const sh = g.createRadialGradient(236, 240, 20, 256, 256, 64); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(30,36,60,0.35)'); g.fillStyle = sh; g.fillRect(180, 180, 152, 152); g.restore(); }), transparent: true, fog: false, depthWrite: false }));
+moon.scale.set(56, 56, 1); moon.renderOrder = -9; moon.position.set(150, 175, 250); moon.renderOrder = 3; skyGroup.add(moon);
+// neve: la muove la scheda grafica. I fiocchi nascono alti 26 metri e scendono fino a terra (o sul tetto)
+const snowfall = {}; {
+  const N = 11000, p = new Float32Array(N * 3), q = new Float32Array(N * 3); srand(77); for (let i = 0; i < N; i++) { p[i * 3] = sr(); p[i * 3 + 1] = sr(); p[i * 3 + 2] = sr(); q[i * 3] = srr(0.55, 1.25); q[i * 3 + 1] = Math.pow(sr(), 2.5); q[i * 3 + 2] = sr() * TAU; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('q', new THREE.BufferAttribute(q, 3));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: G.uTime, uH: haloMat.uniforms.uH, uC: { value: new V3() } },
+    vertexShader: `attribute vec3 q; uniform float uTime, uH; uniform vec3 uC; varying float vA;
+      void main(){ vec3 B = vec3(30.0, 26.0, 30.0); float t = uTime; vec3 p = position * B; p.y -= t * q.x * 0.95; p.x += t * 0.32 + sin(t * 0.7 + q.z) * 0.45; p.z += cos(t * 0.55 + q.z * 1.7) * 0.40;
+        vec3 o = vec3(uC.x - 15.0, 0.0, uC.z - 15.0); p = o + mod(p - o, B); vec3 e = abs(p - uC) / 15.0; float far = max(e.x, e.z);
+        bool dentro = (abs(p.x) < 4.75 && abs(p.z) < 4.8 && p.y < 5.8) || (abs(p.x) < 12.3 && abs(p.z + 40.0) < 10.3 && p.y < 8.35) || (abs(p.x) < 2.8 && abs(p.z + 53.0) < 3.4);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); float d = max(0.05, -mv.z); vA = dentro ? 0.0 : smoothstep(1.0, 0.8, far) * smoothstep(26.0, 22.0, p.y) * smoothstep(0.25, 0.8, d);
+        float s = (0.020 + 0.028 * q.y) * uH * 2.0 / d; vA *= min(1.0, s / 1.6); gl_PointSize = clamp(s, 1.6, uH * 0.05); gl_Position = vA <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv; }`,
+    fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.25, r); gl_FragColor = vec4(vec3(0.62, 0.70, 0.86), a * vA * 0.9);${SKY_OUT} }` });
+  snowfall.points = new THREE.Points(g, m); snowfall.points.frustumCulled = false; snowfall.points.renderOrder = 5; scene.add(snowfall.points);
+  snowfall.update = (dt, t, c) => { m.uniforms.uC.value.copy(c); }; snowfall.area = () => {};
+  quality.hooks.push(() => { g.setDrawRange(0, quality.name === 'visore' ? 5500 : N); });
+}
 // paesaggio: neve, abeti, montagne, villaggio
 const flag = (m, dens) => { m.userData.plane = true; m.userData.dens = dens; return m; };
 const pathX = z => 1.8 + Math.sin(z * 0.22) * 0.25;

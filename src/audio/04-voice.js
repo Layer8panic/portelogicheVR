@@ -13,8 +13,10 @@ const voice = {
   stop() { if (this.src) { try { this.src.stop(); } catch (e) { /* già finita */ } this.src = null; } this.turn = (this.turn || 0) + 1; },
   speak(ch, text) {
     this.stop(); const p = this.load(ch, text); if (!p) return false; const turn = this.turn;
-    p.then(b => { if (!b || turn !== this.turn) return; const s = synth.ctx.createBufferSource(), g = synth.ctx.createGain(), pan = synth.panner(ch.headWorld(new V3()), 2.2); s.buffer = b; g.gain.value = ch.kind === 'santa' ? 1.5 : 1.25; s.connect(g); g.connect(pan); pan.connect(synth.master); s.start(); this.src = s; }); return true;
+    p.then(b => { if (!b || turn !== this.turn) return; const s = synth.ctx.createBufferSource(), g = synth.ctx.createGain(), pan = synth.panner(ch.headWorld(new V3()), 2.2); s.buffer = b; g.gain.value = ch.kind === 'santa' ? 1.5 : 1.25; s.connect(g); if (!this.an) { this.an = synth.ctx.createAnalyser(); this.an.fftSize = 512; this.lv = new Float32Array(512); } s.connect(this.an); this.who = ch; s.onended = () => { if (this.src === s) this.src = null; }; g.connect(pan); pan.connect(synth.master); s.start(); this.src = s; }); return true;
   },
+  // quanto è forte la voce in questo istante: muove la bocca di chi parla
+  level(ch) { if (!this.src || this.who !== ch || !this.an) return -1; this.an.getFloatTimeDomainData(this.lv); let e = 0; for (const x of this.lv) e += x * x; return clamp(Math.sqrt(e / 512) * 7, 0, 1); },
   blip(ch) {
     if (settings.voices === 'off') return;
     const base = ch.kind === 'santa' ? 140 : 520 * (ch.pitch || 1);

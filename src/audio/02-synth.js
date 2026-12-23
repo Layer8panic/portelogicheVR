@@ -11,6 +11,10 @@ class Synth {
     this.master = this.ctx.createGain(); this.master.gain.value = 0.9;
     const comp = this.ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3;
     this.master.connect(comp); comp.connect(this.ctx.destination);
+    // la musica passa da un'uscita sua, così gli effetti forti non la fanno "pompare"
+    this.out = this.ctx.createGain(); this.out.connect(this.ctx.destination);
+    // riverbero leggero della sala: lo prendono solo i suoni con una posizione
+    { const SR = this.ctx.sampleRate, n = SR * 1.3 | 0, b = this.ctx.createBuffer(2, n, SR); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const e = Math.pow(1 - i / n, 3.2); y += 0.45 * ((Math.random() * 2 - 1) - y); d[i] = y * e; } } this.rev = this.ctx.createConvolver(); this.rev.buffer = b; this.wet = this.ctx.createGain(); this.wet.gain.value = 0.16; this.rev.connect(this.wet); this.wet.connect(this.master); }
     this.generate(); if (this.onReady) this.onReady();
   }
   make(dur, fn, fade = true) {
@@ -77,7 +81,7 @@ class Synth {
     { const f = lp(0.05); B.ovenLoop = M(2.0, t => f(noise()) * 1.6 + S(T * 100 * t) * 0.03, false); }
   }
   setPos(p, pos) { if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z); }
-  panner(pos, ref = 0.8) { const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1; this.setPos(p, pos); return p; }
+  panner(pos, ref = 0.8) { const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1.15; this.setPos(p, pos); if (this.rev) p.connect(this.rev); return p; }
   play(name, vol = 1, rate = 1, pos = null) {
     if (!this.ctx || !this.enabled) return;
     const buf = this.buffers[name]; if (!buf || !Number.isFinite(vol) || !Number.isFinite(rate) || rate <= 0) return;
@@ -94,7 +98,7 @@ class Synth {
     if (filterFreq) { f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterFreq; s.connect(f); node = f; }
     node.connect(g);
     if (pos) { const p = this.panner(pos, ref); g.connect(p); p.connect(this.master); } else g.connect(this.master);
-    s.start(); return { g, f };
+    s.start(); return { g, f, s };
   }
   setGain(l, v, tc = 0.3) { if (l && this.ctx) l.g.gain.setTargetAtTime(this.enabled ? v : 0, this.ctx.currentTime, tc); }
   tone(freq, dur, vol, type = 'triangle', pos = null) {
@@ -112,6 +116,6 @@ class Synth {
     if (L.positionX) { L.positionX.value = _v1.x; L.positionY.value = _v1.y; L.positionZ.value = _v1.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
     else { L.setPosition(_v1.x, _v1.y, _v1.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
   }
-  toggle() { this.enabled = !this.enabled; if (this.master) this.master.gain.value = this.enabled ? 0.9 : 0; return this.enabled; }
+  toggle() { this.enabled = !this.enabled; if (this.master) { this.master.gain.value = this.enabled ? 0.9 : 0; this.out.gain.value = this.enabled ? 1 : 0; } return this.enabled; }
 }
 const synth = new Synth();

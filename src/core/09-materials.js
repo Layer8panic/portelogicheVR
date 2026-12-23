@@ -12,14 +12,17 @@ const GLSL_TBN = `
 // opzioni: detail (texture), ds (ripetizioni per unità di uv), dc (forza del tono), dn (forza del rilievo), skin, snow, lm (0 no, 1 per vertice, 2 mappa)
 function patch(m, o) {
   o = m.userData.fx = { ...(m.userData.fx || {}), ...o };
-  m.defines = { ...(m.defines || {}) }; if (o.detail) m.defines.FX_DETAIL = ''; else delete m.defines.FX_DETAIL; if (o.skin) m.defines.FX_SKIN = ''; if (o.snow) m.defines.FX_SNOW = ''; if (o.lm === 1) m.defines.LM_VERT = ''; if (o.lm === 2) m.defines.LM_MAP = '';
+  m.defines = { ...(m.defines || {}) }; if (o.detail) m.defines.FX_DETAIL = ''; else delete m.defines.FX_DETAIL; if (o.skin) m.defines.FX_SKIN = ''; if (o.snow) m.defines.FX_SNOW = ''; if (o.lm === 1) m.defines.LM_VERT = ''; if (o.lm === 2) m.defines.LM_MAP = ''; if (o.lm2) m.defines.LM_TWO = '';
   const ds = Array.isArray(o.ds) ? o.ds : [o.ds || 4, o.ds || 4];
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { tDet: { value: o.detail || null }, uDet: { value: new THREE.Vector4(ds[0], ds[1], o.dc ?? 0.6, o.dn ?? 0.5) }, uTime: G.uTime, uKeyPos: G.uKeyPos, uKeyCol: G.uKeyCol, uLmGain: G.uLmGain, tLm: { value: o.lmTex || null } });
+    Object.assign(sh.uniforms, { tDet: { value: o.detail || null }, uDet: { value: new THREE.Vector4(ds[0], ds[1], o.dc ?? 0.6, o.dn ?? 0.5) }, uTime: G.uTime, uKeyPos: G.uKeyPos, uKeyCol: G.uKeyCol, uLmGain: G.uLmGain, tLm: { value: o.lmTex || null }, tLm2: { value: o.lmTex2 || null }, uTree: G.uTree });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       varying vec2 vDuv; varying vec3 vWp;
       #ifdef LM_VERT
         attribute vec3 lmv; varying vec3 vLm;
+        #ifdef LM_TWO
+          attribute vec3 lmw; uniform float uTree;
+        #endif
       #endif
       #ifdef LM_MAP
         attribute vec2 uv1; varying vec2 vLuv;
@@ -31,7 +34,10 @@ function patch(m, o) {
       #endif
       vWp = (modelMatrix * w0).xyz; }
       #ifdef LM_VERT
-        vLm = lmv;
+        vLm = lmv * lmv;
+        #ifdef LM_TWO
+          vLm += lmw * lmw * uTree;
+        #endif
       #endif
       #ifdef LM_MAP
         vLuv = uv1;
@@ -42,7 +48,7 @@ function patch(m, o) {
         varying vec3 vLm;
       #endif
       #ifdef LM_MAP
-        varying vec2 vLuv; uniform sampler2D tLm;
+        varying vec2 vLuv; uniform sampler2D tLm, tLm2; uniform float uTree;
       #endif
       vec3 gDet; vec3 gIrr;
       float h31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
@@ -64,9 +70,12 @@ function patch(m, o) {
       #ifdef LM_VERT
         vec3 lmE = vLm;
       #else
-        vec3 lmE = texture2D(tLm, vLuv).rgb;
+        vec3 lmE = texture2D(tLm, vLuv).rgb; lmE *= lmE;
+        #ifdef LM_TWO
+          vec3 lmT = texture2D(tLm2, vLuv).rgb; lmE += lmT * lmT * uTree;
+        #endif
       #endif
-      lmE = lmE * lmE * 6.0 * uLmGain; lmE /= 1.0 + dot(lmE, vec3(0.3, 0.55, 0.15)) * 0.11;
+      lmE = lmE * 6.0 * uLmGain; lmE /= 1.0 + dot(lmE, vec3(0.3, 0.55, 0.15)) * 0.11;
       vec3 kv = (viewMatrix * vec4(uKeyPos, 1.0)).xyz - geometryPosition; float kd2 = dot(kv, kv); kv *= inversesqrt(kd2);
       lmE *= clamp(1.0 + (dot(normal, kv) - dot(nonPerturbedNormal, kv)) * 0.85, 0.35, 1.7);
       float shd = 1.0;
@@ -94,7 +103,7 @@ function patch(m, o) {
       #include <opaque_fragment>`);
     sh.fragmentShader = f; m.userData.shader = sh;
   };
-  const key = 'fx' + [!!o.detail, !!o.skin, !!o.snow, o.lm || 0].join(''); m.customProgramCacheKey = () => key; m.needsUpdate = true; return m;
+  const key = 'fx' + [!!o.detail, !!o.skin, !!o.snow, o.lm || 0, !!o.lm2].join(''); m.customProgramCacheKey = () => key; m.needsUpdate = true; return m;
 }
 const tx = (t, x = 1, y = x) => { if (!t) return null; const c = t.clone(); c.repeat.set(x, y); return c; };
 // materiale fotografico: le uv sono in metri, "size" è il lato in metri coperto da una ripetizione
@@ -135,9 +144,9 @@ const RIBBONS = [0xd6a64a, 0xa3121c, 0xe8e0d2, 0x1a5530, 0x5b86ad].map(c => new 
 const glowMat = (color, intensity = 2) => new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: intensity });
 // copia di un materiale che riceve la luce precalcolata
 const LM_CLONES = new Map();
-function lmClone(m, kind, tex) {
-  const k = m.uuid + kind + (tex ? tex.uuid : ''); if (LM_CLONES.has(k)) return LM_CLONES.get(k);
-  const c = m.clone(); c.userData = {}; patch(c, { ...(m.userData.fx || {}), lm: kind, lmTex: tex }); LM_CLONES.set(k, c); return c;
+function lmClone(m, kind, tex, two, tex2) {
+  const k = m.uuid + kind + (tex ? tex.uuid : '') + !!two; if (LM_CLONES.has(k)) return LM_CLONES.get(k);
+  const c = m.clone(); c.userData = {}; patch(c, { ...(m.userData.fx || {}), lm: kind, lmTex: tex, lm2: two, lmTex2: tex2 }); LM_CLONES.set(k, c); return c;
 }
 
 /* ---------- pelliccia a strati: tante copie sottili della superficie, ognuna con ciuffi più corti ---------- */
@@ -173,7 +182,7 @@ function furMat(base, k, lm) {
 }
 function addFur(mesh, kind, lm = false) {
   const k = { ...kind, u: { value: quality.q.shells } }, mm = furMat(mesh.material, k, lm), I = new THREE.InstancedMesh(mesh.geometry, mm, 24), id = new THREE.Matrix4(); for (let i = 0; i < 24; i++) I.setMatrixAt(i, id);
-  const mul = k.k || 1, cnt = Math.max(2, Math.round(quality.q.shells * mul)); I.count = k.u.value = cnt; I.position.copy(mesh.position); I.quaternion.copy(mesh.quaternion); I.scale.copy(mesh.scale); I.raycast = () => {}; I.userData.fur = k; I.userData.noBake = true; I.receiveShadow = false; mesh.parent.add(I); FURS.push(I); mesh.material = mesh.material.clone(); mesh.material.color.multiplyScalar(0.45); return I;
+  const mul = k.k || 1, cnt = Math.max(2, Math.round(quality.q.shells * mul)); I.count = k.u.value = cnt; I.position.copy(mesh.position); I.quaternion.copy(mesh.quaternion); I.scale.copy(mesh.scale); I.raycast = () => {}; I.userData.fur = k; I.userData.noBake = true; I.receiveShadow = false; mesh.parent.add(I); FURS.push(I); mesh.material = mesh.material.clone(); mesh.material.color.multiplyScalar(0.45); mesh.userData.furred = true; return I;
 }
 // quanti strati servono davvero: tanti da vicino, due o tre da lontano (si aggiorna a ogni fotogramma)
 function furLOD(eye) {

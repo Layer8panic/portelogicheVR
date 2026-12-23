@@ -8,7 +8,9 @@ k = Kokoro(sys.argv[2], sys.argv[3]); idx = {}
 SAY = [('XNOR', 'ics nor'), ('NAND', 'nend'), ('AND', 'end'), ('XOR', 'ics or'), ('NOR', 'nor'), ('NOT', 'not'), ('OR', 'or')]
 def spoken(t):
     for a, b in SAY: t = re.sub(rf'\b{a}\b', b, t)
-    t = t.replace('Ciuf ciuf', 'Ciùf ciùf').replace('Oh oh oh', 'Oh, oh, oh').replace('…', '...').replace('=', ' uguale ').replace('Do è', 'Do è'); return re.sub(r'\bA (E|e) B\b', 'A e Bi', t).replace(' B ', ' bi ').replace(' B,', ' bi,').replace(' B.', ' bi.').replace(' C ', ' ci ').replace(' D ', ' di ').replace(' D,', ' di,').replace('Y ', 'ìpsilon ')
+    for a in ('OPPURE', 'DIVERSI', 'UGUALI'): t = t.replace(a, a.lower())
+    t = t.replace('Ciuf ciuf', 'Ciùf ciùf').replace('Oh oh oh', 'Oh, oh, oh').replace('Shhh', 'Sss').replace('latte E il', 'latte e il').replace('vuol dire E:', 'vuol dire e:').replace('…', '...').replace('Uhm', 'Ehm')
+    return re.sub(r'\bB\b', 'bi', re.sub(r'\bY\b', 'ìpsilon', t))
 for who, text in json.load(open(sys.argv[1])):
     key = hashlib.md5(f'{who}|{text}'.encode()).hexdigest()[:10]; f = f'{out}/{key}.mp3'; santa = who == 'S'; p = 0.86 if santa else 1.13 + (int(who) % 4) * .05
     if not os.path.exists(f):

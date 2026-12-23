@@ -111,8 +111,10 @@ class Character {
     // ombra morbida di contatto sotto i piedi
     this.blob = blobAt(this.root, 0, 0.008, 0.02, kind === 'santa' ? 1.0 : 0.62, kind === 'santa' ? 0.9 : 0.56);
   }
+  // da lontano, nel visore: un'istantanea al posto di tutto il corpo
+  setFar(f) { if (f === !!this.far) return; this.far = f; if (f && !this.lod) { this.lod = lodSnapshot(this.root, 0.014); this.root.add(this.lod); } this.hips.visible = !f; this.lod.visible = f; }
   headWorld(out) { return this.head.localToWorld(out.set(0, this.topY, 0)); }
-  say(text, dur) { this.bubble.set(this.name, text, this.color); this.bubble.sprite.visible = true; this.talking = dur; this.talkDur = dur || 1; this.useBlips = !voice.speak(this, text); this.blipN = 0; this.blipT = 0; this.gestT = 0; if (/oh oh oh|ho ho|ah ah|ih ih/i.test(text)) this.laughT = 1.8; }
+  say(text, dur) { if (this.far) this.setFar(false); this.bubble.set(this.name, text, this.color); this.bubble.sprite.visible = true; this.talking = dur; this.talkDur = dur || 1; this.useBlips = !voice.speak(this, text); this.blipN = 0; this.blipT = 0; this.gestT = 0; if (/oh oh oh|ho ho|ah ah|ih ih/i.test(text)) this.laughT = 1.8; }
   hush() { if (this.bubble.sprite.visible) voice.stop(); this.bubble.sprite.visible = false; this.talking = 0; }
   placeAt(x, z, yaw) { this.root.position.set(x, 0, z); if (yaw !== undefined) this.root.rotation.y = yaw; this.walk = null; }
   walkTo(x, z, speed = 1.0, cb = null) { this.walk = { x, z, speed, cb }; this.mode = 'walk'; }
@@ -120,12 +122,13 @@ class Character {
   // molla smorzata: il cappello e le orecchie seguono il corpo con un attimo di ritardo
   addJiggle(obj, gain = 1, k = 60, c = 7) { this.jiggles.push({ obj, bx: obj.rotation.x, bz: obj.rotation.z, x: 0, z: 0, vx: 0, vz: 0, gain, k, c }); }
   update(dt, t, head) {
+    if (this.far) return;
     const P = this.p, s = this.scale, T = t + this.phase; let target = {};
     // camminata verso un punto
     if (this.walk) {
       const w = this.walk, dx = w.x - this.root.position.x, dz = w.z - this.root.position.z, d = Math.hypot(dx, dz);
       if (d < 0.05) { this.walk = null; this.mode = 'idle'; if (w.cb) w.cb(); }
-      else { const yaw = Math.atan2(dx, dz); let dy = yaw - this.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.root.rotation.y += clamp(dy, -dt * 5, dt * 5); const st = Math.min(d, w.speed * dt); this.root.position.x += dx / d * st; this.root.position.z += dz / d * st; this.walkPh = (this.walkPh || 0) + dt * w.speed * 7 / s; }
+      else { const yaw = Math.atan2(dx, dz); let dy = yaw - this.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.root.rotation.y += dy * (1 - Math.exp(-dt * 6)); const st = Math.min(d, w.speed * dt); this.root.position.x += dx / d * st; this.root.position.z += dz / d * st; const p0 = this.walkPh || 0; this.walkPh = p0 + dt * w.speed * 6.2 / s; if (Math.floor(p0 / Math.PI) !== Math.floor(this.walkPh / Math.PI)) footstep(this.root.position, this.kind === 'santa' ? 0.5 : 0.28); }
     }
     if (this.modeT > 0) { this.modeT -= dt; if (this.modeT <= 0 && this.mode !== 'walk' && this.mode !== 'sit') this.mode = 'idle'; }
     const m = this.mode;
@@ -167,7 +170,7 @@ class Character {
         else if (f.type === 'shift') { target.sway = 0.07 * f.dir * u; target.lLx = 0.08 * u * f.dir; target.kR = 0.15 * u; }
         if (f.t >= f.dur) { this.fid = null; this.fidT = rnd(3, 8); } }
     } else this.fid = null;
-    if (this.talking > 0) { this.talking -= dt; target.mouth = Math.max(target.mouth, 0.35 + 0.65 * Math.abs(Math.sin(T * 17))); if (m === 'idle' || m === 'talk') {
+    if (this.talking > 0) { this.talking -= dt; { const lv = voice.level(this); target.mouth = lv >= 0 ? lv : Math.max(target.mouth, 0.35 + 0.65 * Math.abs(Math.sin(T * 13) * Math.sin(T * 5.3))); } if (m === 'idle' || m === 'talk') {
         this.gestT -= dt; if (this.gestT <= 0) { this.gest = (this.gest + 1 + ((Math.random() * 3) | 0)) % 4; this.gestT = rnd(1.2, 2.2); }
         const gw = Math.sin(T * 2.3);
         if (this.gest === 0) { target.sRx = -0.55 + 0.3 * gw; target.eR = -0.9 + 0.3 * Math.sin(T * 3.1); }
@@ -180,14 +183,15 @@ class Character {
     // sguardo verso il giocatore
     if (head && m !== 'walk') {
       this.root.updateMatrixWorld(); const l = this.root.worldToLocal(_v5.copy(head)); l.y -= this.headY; const yawT = Math.atan2(l.x, l.z);
-      if (this.turnToPlayer && (m === 'idle' || m === 'wave' || m === 'cheer') && Math.abs(yawT) > 0.55 && !this.seat) this.root.rotation.y += clamp(yawT, -dt * 1.8, dt * 1.8);
+      if (this.turnToPlayer && (m === 'idle' || m === 'wave' || m === 'cheer') && Math.abs(yawT) > 0.55 && !this.seat) this.root.rotation.y += clamp(yawT * 2.2, -1.6, 1.6) * dt;
       target.hy = clamp(yawT - target.yaw, -1.0, 1.0); target.hp += clamp(-Math.atan2(l.y, Math.hypot(l.x, l.z)), -0.45, 0.45);
     }
     if (this.laughT > 0) { this.laughT -= dt; const k = Math.min(1, this.laughT); target.lean -= 0.18 * k; target.hp -= 0.22 * k; target.breath += 0.05 * k * Math.sin(T * 26); target.mouth = Math.max(target.mouth, 0.9 * k); if (m === 'idle' || m === 'talk') { target.sLx = -0.7 * k; target.sRx = -0.7 * k; target.eL = -1.2 * k; target.eR = -1.2 * k; } }
     if (this.spin > 0) { const st = Math.min(this.spin, dt * 8); this.spin -= st; this.root.rotation.y += st; }
     this.jingleT -= dt;
     if (target.hyOff) target.hy = clamp(target.hy + target.hyOff, -1.2, 1.2);
-    const k = Math.min(1, dt * 10); for (const key in target) { if (key === 'hyOff') continue; if (P[key] === undefined) P[key] = target[key]; P[key] += (target[key] - P[key]) * k; }
+    // ogni giunto è una molla smorzata: parte e si ferma con dolcezza, senza scatti quando cambia gesto
+    const S1 = this.sv || (this.sv = {}), n = dt > 0.024 ? 3 : 2, hh = dt / n; for (const key in target) { if (key === 'hyOff') continue; if (P[key] === undefined) P[key] = target[key]; const w = key === 'mouth' ? 38 : key === 'y' || key === 'breath' ? 26 : key[0] === 'h' ? 9 : m === 'walk' || m === 'dance' || m === 'cheer' ? 19 : 11.5; let v = S1[key] || 0, x = P[key]; for (let q = 0; q < n; q++) { v = (v + w * w * (target[key] - x) * hh) / (1 + 2 * w * hh + w * w * hh * hh); x += v * hh; } S1[key] = v; P[key] = x; }
     // applicazione allo scheletro
     this.hips.position.y = this.hipY + P.y; this.hips.rotation.y = P.yaw; this.hips.rotation.z = P.sway; this.torso.rotation.x = P.lean; this.torso.rotation.y = P.twist || 0;
     this.torso.scale.set(1 + ((P.breath || 1) - 1) * 0.5, P.breath || 1, 1 + ((P.breath || 1) - 1) * 0.5);
@@ -203,7 +207,7 @@ class Character {
     this.head.rotation.set(P.hp, P.hy, 0);
     this.shL.rotation.set(P.sLx, 0, P.sLz); this.shR.rotation.set(P.sRx, 0, P.sRz); this.elL.rotation.x = P.eL; this.elR.rotation.x = P.eR;
     this.hipL.rotation.x = P.lLx; this.hipR.rotation.x = P.lRx; this.knL.rotation.x = P.kL; this.knR.rotation.x = P.kR;
-    if (this.mouth) this.mouth.scale.y = this.mouthBase * (0.4 + P.mouth * 1.6);
+    if (this.mouth) this.mouth.scale.y = this.mouthBase * (0.4 + clamp(P.mouth, 0, 1.2) * 1.6);
     // battito delle palpebre
     this.blinkT -= dt; if (this.blinkT <= 0) { this.blink = 1; this.blinkT = rnd(2, 5); }
     this.blink = Math.max(0, this.blink - dt * 7); const lidA = lerp(this.lidOpen, this.lidClosed, this.blink > 0.5 ? (1 - this.blink) * 2 : this.blink * 2);
@@ -213,8 +217,23 @@ class Character {
     if (this.bubble.sprite.visible) { const bp = this.headWorld(_v6.set(0, 0, 0)); bp.y += 0.34 * this.scale; this.bubble.place(bp, head || camera.position, dt, this.talking / (this.talkDur || 1)); }
   }
 }
+// barba scolpita: un corpo solo che scende dalle basette al petto, a ciocche ondulate che finiscono a punta
+function beardGeo() {
+  const W = IS_LITE ? 80 : 112, H = IS_LITE ? 52 : 72, g = new THREE.SphereGeometry(1, W, H), p = g.attributes.position, n = new V3();
+  for (let i = 0; i < p.count; i++) { n.fromBufferAttribute(p, i); const t = Math.acos(clamp(n.y, -1, 1)) / Math.PI, a = Math.atan2(n.x, n.z), ring = Math.pow(Math.sin(Math.PI * clamp(t, 0, 1)), 0.55);
+    const f = Math.abs(Math.sin(a)), top = lerp(0.056, 0.165, smooth((f - 0.35) / 0.6)), y = lerp(top, -0.30, Math.pow(t, 1.05)), v = clamp((top - y) / 0.35, 0, 1);
+    // davanti segue il petto: la barba ci si appoggia sopra, non ci entra dentro
+    const w = lerp(0.158, 0.185, smooth(v / 0.35)) * (1 - 0.66 * smooth((v - 0.35) / 0.65)), chest = y > -0.02 ? 0 : profileR([[0.445, -0.5], [0.43, -0.35], [0.37, -0.2], [0.27, -0.07], [0.15, 0.02]], y) + 0.07, d = lerp(0.112, 0.085, v), zc = Math.max(lerp(0.052, 0.12, smooth(v)), chest - d);
+    const lock = Math.sin(a * 9 + 1.6 * Math.sin(v * 7 + a * 2)) * 0.5 + 0.5, fine = ridged(Math.sin(a) * 9 + Math.sin(v * 9) * 0.5, v * 2.2, Math.cos(a) * 9, 3), k = 1 + (lock - 0.5) * 0.085 * smooth(v * 3) + (fine - 0.5) * 0.07;
+    p.setXYZ(i, Math.sin(a) * w * ring * k, y - 0.03 * lock * smooth((v - 0.55) / 0.45), zc + Math.cos(a) * d * ring * k); }
+  g.computeVertexNormals(); return g;
+}
+function whiskerGeo(sx) { // baffo: grosso al centro, arricciato in punta
+  const g = taperTube([new V3(sx * 0.004, 0.107, 0.158), new V3(sx * 0.045, 0.098, 0.163), new V3(sx * 0.092, 0.086, 0.14), new V3(sx * 0.13, 0.1, 0.108), new V3(sx * 0.145, 0.124, 0.098)], 0.0235, 0.006, IS_LITE ? 32 : 56, IS_LITE ? 14 : 24), p = g.attributes.position, m = g.attributes.normal, v = new V3(), q = new V3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); q.fromBufferAttribute(m, i); const k = (Math.sin(Math.atan2(q.y, q.z) * 6 + v.x * 34 * sx) * 0.5) * 0.0032; p.setXYZ(i, v.x + q.x * k, v.y + q.y * k, v.z + q.z * k); } g.computeVertexNormals(); return g;
+}
 function buildSanta(c) {
-  const R = MAT.velvetRed, F = MAT.fur, S = SKIN_SANTA, BOOT = MAT.leather, GLOVE = MAT.leather, SF = SKIN_SANTA_F, BEARD = furry(0xf1ece2, { len: 0.045, den: 150, grav: 1.0, curl: 0.55 }), HAIRS = furry(0xf1ece2, { len: 0.03, den: 190, grav: 0.8, curl: 0.5 });
+  const R = MAT.velvetRed, F = MAT.fur, S = SKIN_SANTA, BOOT = MAT.leather, GLOVE = MAT.leather, SF = SKIN_SANTA_F, BEARD = furry(0xf1ece2, { len: 0.011, den: 300, grav: 0.55, curl: 0.25 }), HAIRS = furry(0xf1ece2, { len: 0.012, den: 280, grav: 0.5, curl: 0.3 });
   c.scale = 1; c.hipY = 0.92; c.headY = 1.65; c.topY = 0.62; c.lidOpen = -0.42; c.lidClosed = 1.55; c.color = '#c8202c';
   c.hips = new THREE.Group(); c.hips.position.y = c.hipY; c.root.add(c.hips);
   c.torso = new THREE.Group(); c.hips.add(c.torso);
@@ -264,10 +283,9 @@ function buildSanta(c) {
   const glasses = MAT.gold;
   for (const sx of [-1, 1]) addMesh(h, new THREE.TorusGeometry(0.036, 0.0026, 10, 48), glasses, sx * 0.054, 0.198, 0.176, 0, sx * 0.16, 0, 1, 0.88, 1);
   addMesh(h, new THREE.TorusGeometry(0.02, 0.0024, 8, 20, Math.PI), glasses, 0, 0.198, 0.181); for (const sx of [-1, 1]) addMesh(h, taperTube([new V3(sx * 0.09, 0.205, 0.168), new V3(sx * 0.14, 0.21, 0.09), new V3(sx * 0.163, 0.205, 0.0)], 0.0022, 0.0022, 16, 6), glasses);
-  for (const sx of [-1, 1]) addMesh(h, taperTube([new V3(sx * 0.006, 0.108, 0.176), new V3(sx * 0.055, 0.092, 0.17), new V3(sx * 0.12, 0.115, 0.12), new V3(sx * 0.15, 0.15, 0.085)], 0.032, 0.008, 40, 16), BEARD);
-  c.mouth = addMesh(h, new THREE.SphereGeometry(0.03, 14, 10), std(0x5a1c1a, 0.4), 0, 0.074, 0.18, 0, 0, 0, 1.25, 0.35, 0.5); c.mouth.userData.keep = true; c.mouthBase = 0.35;
-  addMesh(h, fluffy(0.2, 0.24, 7, 96, 72, 3), BEARD, 0, -0.09, 0.06, 0, 0, 0, 0.9, 1.18, 0.68);
-  addMesh(h, fluffy(0.17, 0.2, 7, 72, 54, 9), HAIRS, 0, 0.12, -0.05, 0, 0, 0, 1.03, 0.82, 0.9);
+  c.mouth = addMesh(h, new THREE.SphereGeometry(0.026, 20, 14), std(0x4a1614, 0.35), 0, 0.079, 0.139, 0.25, 0, 0, 1.15, 0.4, 0.6); c.mouth.userData.keep = true; c.mouthBase = 0.4;
+  addMesh(h, beardGeo(), BEARD); for (const sx of [-1, 1]) addMesh(h, whiskerGeo(sx), BEARD);
+  addMesh(h, fluffy(0.17, 0.07, 6, 72, 54, 9), HAIRS, 0, 0.13, -0.045, 0, 0, 0, 1.02, 0.86, 0.86);
   addMesh(h, fluffyTorus(0.158, 0.048, 0.45, 8), F, 0, 0.275, -0.01, Math.PI / 2 - 0.12);
   const hat = addMesh(h, crease(bentCone(0.168, 0.44, 0.2, 0.16, 96, 72), 0.022, 11, 6), R, 0, 0.28, -0.02, -0.12, 0, -0.12);
   addMesh(hat, fluffy(0.058, 0.25, 6, 20, 16, 5), F, 0.2, 0.44 - 0.16, 0);

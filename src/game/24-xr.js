@@ -9,7 +9,7 @@ async function setupXR() {
   if (!ok) { vrBtn.textContent = 'VR non supportata qui' + (window.isSecureContext ? '' : ' (serve HTTPS)'); return; }
   vrBtn.disabled = false; vrBtn.textContent = '🎅 ENTRA AL POLO NORD';
   vrBtn.addEventListener('click', async () => {
-    synth.init(); music.ensure(); if (xrSession) { xrSession.end(); return; }
+    synth.init(); if (xrSession) { xrSession.end(); return; }
     try {
       const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
       await renderer.xr.setSession(session); xrSession = session; camera.position.set(0, 0, 0); perf.old = quality.name; setQuality('visore', true); renderer.xr.setFoveation(0.65);

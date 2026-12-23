@@ -17,7 +17,7 @@ function buildTeam() {
   };
   place(null);
 }
-team.takeoff = function () { if (!santa.seat) { const seat = this.sleigh.userData.seat; seat.attach(santa.root); santa.root.position.set(0, 0, 0); santa.root.rotation.set(0, 0, 0); santa.seat = seat; santa.mode = 'sit'; } this.state = 'run'; this.s = 0; this.v = 0; this.bank = 0; this.prevHeading = null; santa.mode = 'sitwave'; music.play('finale', 0.45); synth.play('fanfare', 0.7); synth.play('bell', 0.8, 1, this.group.position); };
+team.takeoff = function () { if (!santa.seat) { const seat = this.sleigh.userData.seat; seat.attach(santa.root); santa.root.position.set(0, 0, 0); santa.root.rotation.set(0, 0, 0); santa.seat = seat; santa.mode = 'sit'; } this.state = 'run'; this.s = 0; this.v = 0; this.bank = 0; this.prevHeading = null; santa.mode = 'sitwave'; music.play('slitta', 0.4); synth.play('fanfare', 0.7); synth.play('bell', 0.8, 1, this.group.position); };
 team.reset = function () { this.state = 'parked'; this.s = 0; this.v = 0; this.group.position.set(TEAM_X, 0, 10); this.group.rotation.set(0, 0, 0); this.group.visible = true; };
 team.update = function (dt, t) { if (this.sleighBlob) { this.sleighBlob.visible = this.group.position.y < 0.2; this.sleighBlob.position.copy(this.sleigh.position); this.sleighBlob.position.y = 0.01; }
   if (this.state === 'run') {

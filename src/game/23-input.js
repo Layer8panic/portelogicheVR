@@ -3,7 +3,10 @@
    MANI, CONTROLLER, MOVIMENTO SENZA NAUSEA
    ========================================================= */
 const controllers = [], grips = [], hands = [];
-const handFactory = new XRHandModelFactory(), ctrlFactory = new XRControllerModelFactory();
+const XR_BASE = new URL('app/xr/', document.baseURI).href, handFactory = new XRHandModelFactory(null, () => gloveColor()).setPath(XR_BASE + 'generic-hand/'), ctrlFactory = new XRControllerModelFactory(); ctrlFactory.setPath(XR_BASE.slice(0, -1));
+// mani con i guanti di lana: rossi all'inizio, poi del colore del paio cucito da Guantino
+const glove = new THREE.MeshStandardMaterial({ color: 0xe9dcc4, roughness: 0.95 });
+function gloveColor(c) { if (c !== undefined) glove.color.setHex(c); hands.forEach(h => h.traverse(o => { if (o.isSkinnedMesh) { o.material = glove; o.frustumCulled = false; } })); }
 const raycaster = new THREE.Raycaster(); raycaster.camera = camera; const tmpMat = new THREE.Matrix4();
 const haloTex = canvasTex(128, 128, g => { g.strokeStyle = 'rgba(255,224,138,0.35)'; g.lineWidth = 18; g.beginPath(); g.arc(64, 64, 50, 0, TAU); g.stroke(); g.strokeStyle = '#ffe08a'; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 50, 0, TAU); g.stroke(); });
 function makeHalo() { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); s.renderOrder = 999; s.visible = false; s.raycast = () => {}; scene.add(s); return s; }
@@ -28,7 +31,7 @@ class Interactor {
   constructor(i) {
     this.i = i; this.pos = new V3(); this.prevPos = new V3(); this.vel = new V3(); this.quat = new Q(); this.active = false; this.isHand = false; this.grab = false; this.wasGrab = false; this.held = null; this.aim = false; this.aimPoint = new V3(); this.aimValid = false; this.aimT = 0;
     this.fist = false; this.pinch = false; this.pinchMode = false; this.trigger = false; this.wasTrigger = false; this.hadPos = false; this.J = {}; NEEDED.forEach(n => { this.J[n] = new V3(); });
-    this.touch = TIP_JOINTS.map(() => { const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, collisionFilterGroup: G_HAND, collisionFilterMask: G_PROP }); body.addShape(new CANNON.Sphere(0.011)); body.allowSleep = false; body.position.set(0, -10, 0); world.addBody(body); return { pos: new V3(), prev: new V3(), vel: new V3(), r: 0.01, body, on: false, had: false }; });
+    this.touch = TIP_JOINTS.map((_, k) => { const body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, collisionFilterGroup: G_HAND, collisionFilterMask: G_PROP }); body.addShape(new CANNON.Sphere(0.011)); body.allowSleep = false; body.position.set(0, -10, 0); world.addBody(body); return { pos: new V3(), prev: new V3(), vel: new V3(), r: 0.01, body, index: k === 1, on: false, had: false }; });
     this.halo = makeHalo(); this.tipMark = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), tipMarkMat); this.tipMark.visible = false; scene.add(this.tipMark);
   }
   update(dt) {
@@ -65,7 +68,7 @@ function hapticPulse(i, intensity = 0.6, ms = 40) { if (i === undefined || i < 0
 function rayHit(origin, dir, far = 10) { raycaster.ray.origin.copy(origin); raycaster.ray.direction.copy(dir); raycaster.far = far; const hits = raycaster.intersectObjects(rayTargets, true); for (const h of hits) { const t = findTarget(h.object); if (t && (t === floorTarget ? isVisibleChain(h.object.parent) : isVisibleChain(h.object))) return h; } return null; }
 function rayFromController(ctrl) { tmpMat.identity().extractRotation(ctrl.matrixWorld); return rayHit(_v1.setFromMatrixPosition(ctrl.matrixWorld), _v2.set(0, 0, -1).applyMatrix4(tmpMat), 10); }
 function grabDistance(t, p) { return t.distTo ? t.distTo(p) : t.grabDist(p); }
-function findGrabTarget(p) { let best = null, bd = 0.05; for (const t of grabbables) { if (t.grabbable && !t.grabbable()) continue; if (t.group && !isVisibleChain(t.group)) continue; const d = grabDistance(t, p); if (d < bd) { bd = d; best = t; } } return best; }
+function findGrabTarget(p) { let best = null, bd = 0.06; for (const t of grabbables) { if (t.grabbable && !t.grabbable()) continue; if (t.group && !isVisibleChain(t.group)) continue; const d = grabDistance(t, p); if (d < bd) { bd = d; best = t; } } return best; }
 function headPos(out) { return camera.getWorldPosition(out); }
 function navLocal(a, x, z) { if (!a.obb) return [x, z, (a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2, (a.x1 - a.x0) / 2, (a.z1 - a.z0) / 2]; const dx = x - a.cx, dz = z - a.cz, c = Math.cos(a.yaw), s = Math.sin(a.yaw); return [dx * c - dz * s, dx * s + dz * c, 0, 0, a.hx, a.hz]; }
 function validSpot(x, z, m = 0.2) { const B = WALK[game.area]; if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1) return false; for (const a of NAV[game.area]) { const [lx, lz, cx, cz, hx, hz] = navLocal(a, x, z); if (Math.abs(lx - cx) < hx + m && Math.abs(lz - cz) < hz + m) return false; } return true; }
@@ -83,6 +86,7 @@ function resolvePlayer() {
 const loco = { snapReady: true, vig: 0, fade: 0, pending: null };
 function teleportTo(x, z) { if (!validSpot(x, z, 0.15)) return; loco.fade = 0.001; loco.pending = { area: game.area, x, z, yaw: null }; synth.play('whoosh', 0.35, 1.3); }
 function updateLocomotion(dt) {
+  walkKeys(dt);
   let moveMag = 0;
   if (loco.fade > 0) {
     loco.fade += dt * 5;
@@ -97,7 +101,7 @@ function updateLocomotion(dt) {
     for (const ctrl of controllers) {
       const src = ctrl.userData.inputSource; if (!src || src.hand || !src.gamepad) continue;
       const ax = src.gamepad.axes, x = ax.length >= 4 ? ax[2] : (ax[0] || 0), y = ax.length >= 4 ? ax[3] : (ax[1] || 0);
-      if (src.handedness === 'left' && settings.smoothMove) { const mag = Math.hypot(x, y); if (mag > 0.15) { camera.getWorldDirection(_v3); _v3.y = 0; _v3.normalize(); const rx = -_v3.z, rz = _v3.x, sp = 1.4 * Math.min(1, (mag - 0.15) / 0.75); const dx = (_v3.x * -y / mag + rx * x / mag) * sp * dt, dz = (_v3.z * -y / mag + rz * x / mag) * sp * dt; rig.position.x += dx; rig.position.z += dz; shiftHeld(v => { v.x += dx; v.z += dz; }); moveMag = Math.max(moveMag, sp / 1.4); resolvePlayer(); } }
+      if (src.handedness === 'left' && settings.smoothMove) { const mag = Math.hypot(x, y); if (mag > 0.15) { camera.getWorldDirection(_v3); _v3.y = 0; _v3.normalize(); const rx = -_v3.z, rz = _v3.x, sp = 1.4 * Math.min(1, (mag - 0.15) / 0.75); const dx = (_v3.x * -y / mag + rx * x / mag) * sp * dt, dz = (_v3.z * -y / mag + rz * x / mag) * sp * dt; loco.step = (loco.step || 0) + sp * dt; if (loco.step > 0.72) { loco.step = 0; footstep(null, 0.16); } rig.position.x += dx; rig.position.z += dz; shiftHeld(v => { v.x += dx; v.z += dz; }); moveMag = Math.max(moveMag, sp / 1.4); resolvePlayer(); } }
       if (src.handedness === 'right' || (!settings.smoothMove && src.handedness === 'left')) {
         if (loco.snapReady && Math.abs(x) > 0.7) { loco.snapReady = false; const ang = -Math.sign(x) * Math.PI / 6, h = headPos(_v4).clone(); const rot = v => { const dx = v.x - h.x, dz = v.z - h.z, c = Math.cos(ang), s = Math.sin(ang); v.x = h.x + dx * c + dz * s; v.z = h.z - dx * s + dz * c; }; _v5.copy(rig.position); rot(_v5); rig.position.copy(_v5); rig.rotation.y += ang; shiftHeld(rot); loco.vig = 0.9; synth.play('whoosh', 0.15, 1.6); }
         if (Math.abs(x) < 0.3) loco.snapReady = true;
@@ -121,9 +125,8 @@ function handleInteractor(I, dt) {
   const h = I.halo; if (I.active && !I.held && !I.aim) { const t = findGrabTarget(I.pos); if (t) { t.grabCenter(h.position); h.scale.setScalar(t.haloSize()); h.visible = true; } else h.visible = false; } else h.visible = false;
 }
 function processTouch(touches) {
-  for (const t of pokeables) { const c = t.getCenter(); let inside = false; for (const p of touches) if (p.pos.distanceTo(c) < (t.wasInside ? t.radius + 0.02 : t.radius)) { inside = true; break; } if (inside && !t.wasInside) t.press(); t.wasInside = inside; }
+  for (const t of pokeables) { const c = t.getCenter(); let inside = false; for (const p of touches) if ((!t.fine || p.index) && p.pos.distanceTo(c) < (t.wasInside ? t.radius + 0.02 : t.radius)) { inside = true; break; } if (inside && !t.wasInside) t.press(); t.wasInside = inside; }
   for (const d of devices) if (d.touch) d.touch(touches);
-  for (const h of hinges) h.touch(touches);
   // il mappamondo gira con una carezza
   if (globeSpin.mesh && game.area !== 'factory') for (const p of touches) { const d = p.pos.distanceTo(globeSpin.center); if (d < 0.34 && d > 0.25) { globeSpin.w += (p.vel.x * Math.cos(0) - p.vel.z * 0) * 0.8; } }
 }
@@ -139,7 +142,7 @@ function updateRays() {
   });
   teleMarker.visible = aimShown;
 }
-// pulsante AVANTI che accompagna il giocatore, e RICOMINCIA finale
+// pulsanti sospesi: previsione 0/1 nelle stazioni, RICOMINCIA e LABORATORIO alla fine
 class FloatButton {
   constructor(text, color, onPress) {
     this.group = new THREE.Group(); this.group.userData.dynamic = true; scene.add(this.group); this.onPress = onPress; this.cool = 0;
@@ -148,19 +151,20 @@ class FloatButton {
     this.label = new TextSprite(text, { size: 0.07, w: 512, h: 128, color: '#ffe08a' }); this.label.sprite.position.set(0, 0.13, 0); this.group.add(this.label.sprite);
     this.group.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.depthTest = false; o.material.depthWrite = false; o.material.transparent = true; o.renderOrder = 1500; } }); this.label.sprite.renderOrder = 1501;
     this.shownT = 0;
-    this.btn = { radius: 0.075, wasInside: false, getCenter: () => this.group.localToWorld(_v3.set(0, 0, 0.03)), press: () => { if (!this.group.visible || this.cool > 0 || this.shownT < 0.5) return false; this.cool = 1.0; synth.play('click', 0.8); this.cap.position.z = 0.012; setTimeout(() => { this.cap.position.z = 0.025; }, 150); this.onPress(); return true; }, click: () => this.btn.press() };
+    this.btn = { radius: 0.075, fine: true, wasInside: false, getCenter: () => this.group.localToWorld(_v3.set(0, 0, 0.03)), press: () => { if (!this.group.visible || this.cool > 0 || this.shownT < 0.9) return false; this.cool = 1.0; synth.play('click', 0.8); this.cap.position.z = 0.012; setTimeout(() => { this.cap.position.z = 0.025; }, 150); this.onPress(); return true; }, click: () => this.btn.press() };
     tagTargets(this.group, this.btn); pokeables.push(this.btn);
   }
   follow(dt, head, snap = false) {
     camera.getWorldDirection(_v1); _v1.y = 0; _v1.normalize(); const right = _v2.set(-_v1.z, 0, _v1.x);
-    const tgt = _v3.copy(head).addScaledVector(_v1, 0.62).addScaledVector(right, this.side || 0); tgt.y = head.y - 0.32;
+    const vr = renderer.xr.isPresenting, tgt = _v3.copy(head).addScaledVector(_v1, vr ? 0.6 : 0.95).addScaledVector(right, this.side || 0); tgt.y = head.y - 0.32;
     if (!this.wasVisible) snap = true; this.wasVisible = true; this.shownT += dt;
-    if (snap || this.group.position.distanceTo(tgt) > 0.3) this.moving = true; if (this.moving) { this.group.position.lerp(tgt, snap ? 1 : Math.min(1, dt * 3)); if (this.group.position.distanceTo(tgt) < 0.03) this.moving = false; }
+    if (snap || this.group.position.distanceTo(tgt) > 0.3) this.moving = true; if (this.moving) { this.group.position.lerp(tgt, snap ? 1 : 1 - Math.exp(-dt * 4)); if (this.group.position.distanceTo(tgt) < 0.03) this.moving = false; }
     this.group.lookAt(head.x, this.group.position.y, head.z); this.cool = Math.max(0, this.cool - dt);
     this.capMat.emissiveIntensity = 0.9 + 0.3 * Math.sin(performance.now() / 250);
   }
 }
-let nextBtn3D = null, restartBtn = null, helpBtn = null, labBtn = null, contBtn = null;
+let restartBtn = null, labBtn = null; // quizL e quizR stanno nella regia
+FloatButton.prototype.still = function (dt) { this.shownT += dt; this.cool = Math.max(0, this.cool - dt); this.capMat.emissiveIntensity = 0.9 + 0.3 * Math.sin(performance.now() / 250); };
 FloatButton.prototype.hide = function () { this.group.visible = false; this.wasVisible = false; this.shownT = 0; };
 
 // --- mouse (PC / LIM)
@@ -178,17 +182,26 @@ renderer.domElement.addEventListener('pointerup', e => {
   else if (downXY && mouseMoved < 6 && !renderer.xr.isPresenting) { mouseRay(e); const hit = rayHit(raycaster.ray.origin.clone(), raycaster.ray.direction.clone(), 30); const tt = hit && findTarget(hit.object); if (tt === floorTarget) teleportTo(hit.point.x, hit.point.z); else if (tt && tt.click) tt.click(); }
   downXY = null;
 });
-renderer.domElement.addEventListener('wheel', e => { if (mouseI.held) { mouseI.dist = clamp(mouseI.dist - e.deltaY * 0.0015, 0.3, 6); e.preventDefault(); } }, { passive: false });
+renderer.domElement.addEventListener('wheel', e => { if (mouseI.held) { mouseI.dist = clamp(mouseI.dist - e.deltaY * 0.0015, 0.3, 6); } else if (!renderer.xr.isPresenting) { camera.fov = clamp(camera.fov + e.deltaY * 0.03, 32, 78); camera.updateProjectionMatrix(); } e.preventDefault(); }, { passive: false });
+const keysDown = new Set(); window.addEventListener('keyup', e => keysDown.delete(e.key)); window.addEventListener('blur', () => keysDown.clear());
+function walkKeys(dt) { // al PC: frecce per camminare e girarsi
+  if (renderer.xr.isPresenting || game.phase === 'travel' || !keysDown.size) return; const f = (keysDown.has('ArrowUp') ? 1 : 0) - (keysDown.has('ArrowDown') ? 1 : 0), r = (keysDown.has('ArrowLeft') ? 1 : 0) - (keysDown.has('ArrowRight') ? 1 : 0);
+  if (r) { const h = headPos(_v4).clone(), a = r * dt * 1.6, c = Math.cos(a), s = Math.sin(a), x = rig.position.x - h.x, z = rig.position.z - h.z; rig.position.x = h.x + x * c + z * s; rig.position.z = h.z - x * s + z * c; rig.rotation.y += a; }
+  if (f) { camera.getWorldDirection(_v3); _v3.y = 0; _v3.normalize(); rig.position.addScaledVector(_v3, f * 1.5 * dt); loco.step = (loco.step || 0) + 1.5 * dt; if (loco.step > 0.72) { loco.step = 0; footstep(null, 0.16); } resolvePlayer(); }
+}
 window.addEventListener('keydown', e => {
+  if (e.key.startsWith('Arrow')) { keysDown.add(e.key); e.preventDefault(); }
   synth.init(); music.ensure(); const k = e.key.toUpperCase();
   if (k === 'ENTER' || k === ' ') skipLine();
-  else if (game.phase === 'play' && game.stIdx >= 0) { const st = stations[game.stIdx]; if (st.inputs[k]) { const d = st.devs.find(d => d.node === st.inputs[k]); if (d && d.click) d.click(); else if (d && d.btn) d.btn.press(); else if (d && d.caps) d.caps[st.inputs[k].value ? 1 : 0].press(); else if (k === 'A' && st.door) st.door.click(); } }
+  else if (game.phase === 'play' && game.stIdx >= 0) { const st = stations[game.stIdx]; if (st.inputs[k]) devClick(st.devs.find(d => d.node === st.inputs[k])); }
 });
+// lo stesso comando per tastiera e prove automatiche: cambia valore all'ingresso
+function devClick(d) { if (!d) return; if (d.click) d.click(); else if (d.btn) d.btn.press(); else if (d.caps) d.caps[d.node.value ? 1 : 0].press(); else if (d.gift) { if (d.item) d.item.respawnHome(true); else d.put(d.gift.state === 'socket' ? SACKS.find(s => s !== d && !s.item && s.gift.state !== 'socket')?.gift || d.gift : d.gift); } }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => teacherGo(b.dataset.go)));
 document.getElementById('nextBtn').addEventListener('click', () => { synth.init(); skipLine(); });
 document.getElementById('tidyBtn').addEventListener('click', () => { synth.init(); props.forEach(p => { if (p.state !== 'hidden' && p.state !== 'socket') p.respawnHome(false); }); });
-document.getElementById('audioBtn').addEventListener('click', e => { synth.init(); e.target.textContent = synth.toggle() ? '🔊 Audio' : '🔇 Muto'; music.setVol(music.vol); });
-document.getElementById('musicBtn').addEventListener('click', e => { synth.init(); settings.music = !settings.music; e.target.textContent = settings.music ? '🎵 Musica: sì' : '🎵 Musica: no'; music.setVol(music.vol); });
+document.getElementById('audioBtn').addEventListener('click', e => { synth.init(); e.target.textContent = synth.toggle() ? '🔊 Audio' : '🔇 Muto' });
+document.getElementById('musicBtn').addEventListener('click', e => { synth.init(); settings.music = !settings.music; e.target.textContent = settings.music ? '🎵 Musica: sì' : '🎵 Musica: no' });
 document.getElementById('voiceBtn').addEventListener('click', e => { settings.voices = { voce: 'blip', blip: 'off', off: 'voce' }[settings.voices]; voice.stop(); e.target.textContent = '🗣 Voci: ' + { voce: 'sì', blip: 'suoni', off: 'mute' }[settings.voices]; });
 document.getElementById('moveBtn').addEventListener('click', e => { settings.smoothMove = !settings.smoothMove; e.target.textContent = settings.smoothMove ? '🚶 Fluido: sì' : '🚶 Solo teletrasporto'; });
 document.getElementById('photoBtn').addEventListener('click', e => { const b = e.target, t = b.textContent; b.textContent = '📷 Scatto…'; setTimeout(() => { const c = photo8K(); c.toBlob(x => { const a = document.createElement('a'); a.href = URL.createObjectURL(x); a.download = 'porte-logiche-8k.jpg'; a.click(); b.textContent = t; }, 'image/jpeg', 0.93); }, 60); });

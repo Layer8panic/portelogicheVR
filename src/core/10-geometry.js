@@ -80,34 +80,38 @@ function christmasTree(height, radius, opts = {}) {
   const g = new THREE.Group(), small = height < 1.2, y0 = height * 0.1, H = height * 0.9;
   addMesh(g, new THREE.CylinderGeometry(radius * 0.02, radius * 0.075, height * 0.98, 12), MAT.darkWood, 0, height * 0.49, 0);
   const core = addMesh(g, new THREE.ConeGeometry(radius * 0.46, H * 0.88, 18, 4), std(0x0c1a0e, 1), 0, y0 + H * 0.47, 0);
-  const want = Math.round((small ? 90 : clamp(height * 210, 420, 1500)) * (opts.dense || 1) * (IS_QUEST ? QLEVELS.visore.tree : 1)), B = new THREE.InstancedMesh(BRANCH_GEO, opts.snow ? NEEDLE_SNOW : NEEDLE, want), m4 = new THREE.Matrix4(), q = new Q(), qy = new Q(), e = new THREE.Euler(), c = new THREE.Color();
+  const want = Math.round((small ? 90 : clamp(height * 210, 420, 1500)) * (opts.dense || 1) * (IS_LITE ? QLEVELS.visore.tree : 1)), B = new THREE.InstancedMesh(BRANCH_GEO, opts.snow ? NEEDLE_SNOW : NEEDLE, want), m4 = new THREE.Matrix4(), q = new Q(), qy = new Q(), e = new THREE.Euler(), c = new THREE.Color();
   for (let i = 0; i < want; i++) {
     const u = (i + 0.5) / want, t = 1 - Math.sqrt(1 - u * 0.985), R = treeR(t, radius), a = i * 2.39996 + srr(-0.25, 0.25), inner = i % 4 === 0 ? 0.66 : srr(0.9, 1.12), len = (R * 0.6 + radius * 0.12) * srr(0.8, 1.2), start = Math.max(0, R * inner - len * 0.96);
     e.set(-lerp(-0.18, 0.75, t) + srr(-0.12, 0.12), a, srr(-0.35, 0.35), 'YXZ'); q.setFromEuler(e); m4.compose(new V3(Math.sin(a) * start, y0 + t * H + srr(-0.02, 0.02) * height, Math.cos(a) * start), q, new V3(len, len, len)); B.setMatrixAt(i, m4);
     const s = (inner < 0.7 ? 0.35 : 1) * Math.pow(srr(0.62, 1.25), 2); B.setColorAt(i, c.setRGB(s * srr(0.92, 1.06), s, s * srr(0.9, 1.05)));
   }
   B.userData.noBake = true; g.add(B);
-  if (opts.star !== false) { const st = addMesh(g, starGeo(radius * 0.17, radius * 0.045), opts.small ? MAT.gold : STAR_MAT, 0, height * 1.03, 0); st.userData.dynamic = true; g.userData.star = st; }
+  if (opts.star !== false) { const st = addMesh(g, starGeo(radius * 0.17, radius * 0.045), opts.starMat || STAR_MAT, 0, height * 1.03, 0); st.userData.dynamic = true; g.userData.star = st; }
   const pick = (t, a, k) => { const R = treeR(t, radius) * k; return [Math.sin(a) * R, y0 + t * H - R * 0.1, Math.cos(a) * R]; };
   if (opts.ornaments) {
-    const n = opts.ornaments, r = radius * (small ? 0.075 : 0.042), geo = new THREE.SphereGeometry(r, 28, 20), cap = new THREE.CylinderGeometry(r * 0.22, r * 0.25, r * 0.28, 10); cap.translate(0, r * 1.05, 0);
+    const n = opts.ornaments, r = radius * (small ? 0.075 : 0.042), geo = new THREE.SphereGeometry(r, ...(IS_LITE ? [14, 9] : [28, 20])), cap = new THREE.CylinderGeometry(r * 0.22, r * 0.25, r * 0.28, 10); cap.translate(0, r * 1.05, 0);
     const orn = new THREE.InstancedMesh(geo, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0.75, clearcoat: 1, clearcoatRoughness: 0.03 }), n), caps = new THREE.InstancedMesh(cap, MAT.gold, n), cols = [0x9c0f18, 0xc9963c, 0x9c0f18, 0xd9d4c8, 0x14502c, 0xb8792c];
     for (let i = 0; i < n; i++) { const t = Math.pow((i + 0.5) / n, 1.35) * 0.88, a = i * 2.39996 * 1.37, [x, y, z] = pick(t, a, srr(0.88, 1.0)), s = srr(0.75, 1.25); m4.compose(new V3(x, y - r, z), qy.identity(), new V3(s, s, s)); orn.setMatrixAt(i, m4); caps.setMatrixAt(i, m4); orn.setColorAt(i, c.setHex(cols[i % cols.length])); }
     orn.userData.noBake = caps.userData.noBake = true; g.add(orn, caps);
   }
-  if (opts.lights) { const n = opts.lights, P = [], turns = Math.max(4, height * 1.6); for (let i = 0; i < n; i++) { const t = 1 - Math.sqrt(1 - (i / n) * 0.94); P.push(pick(t, t * TAU * turns, 0.97)); } g.add(bulbs(P, radius * (small ? 0.03 : 0.0095), opts.warm === false ? undefined : [0xffb45a, 0xffc070, 0xffa848])); }
+  if (opts.lights) {
+    const n = opts.lights, turns = opts.rings ? opts.rings : Math.max(4, height * 1.6), sz = radius * (small ? 0.03 : 0.0095), cols = opts.warm === false ? undefined : [0xffb45a, 0xffc070, 0xffa848], P = []; for (let i = 0; i < n; i++) { const t = 1 - Math.sqrt(1 - (i / n) * 0.94); P.push([t, ...pick(t, t * TAU * turns, 0.97)]); }
+    if (opts.rings) { // un giro di luci per ogni stazione, dal basso verso l'alto: si accendono uno per volta
+      g.userData.rings = []; for (let k = 0; k < opts.rings; k++) { const u0 = 0.02 + k * 0.133, u1 = u0 + 0.118, Q = [], m = Math.round(150 * (1 - u0) + 26); for (let i = 0; i < m; i++) { const u = lerp(u0, u1, (i % 3) / 2.4 + sr() * 0.12), a = i / m * TAU; Q.push(pick(u, a, srr(0.95, 1.0))); } const r = bulbs(Q, sz, [[0xffb45a, 0xffc070, 0xffa848], [0xffb45a, 0xff5038, 0xffc070]][k % 2]); g.add(r); g.userData.rings.push(r); } }
+    else g.add(bulbs(P.map(p => p.slice(1)), sz, cols)); }
   _seed = seed0; return g;
 }
 // lampadine: un nucleo luminoso e un alone morbido, tutto in due sole chiamate di disegno
-const haloMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uH: { value: 900 }, uTime: G.uTime },
-  vertexShader: 'attribute vec3 color; attribute float size; varying vec3 vC; uniform float uH, uTime; void main(){ vC = color * (0.86 + 0.14 * sin(uTime * 2.3 + position.x * 37.0 + position.y * 23.0)); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = clamp(size * uH / -p.z, 0.0, 90.0); vC *= smoothstep(0.15, 0.5, -p.z); }',
-  fragmentShader: 'varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 3.0); gl_FragColor = vec4(vC * a * 0.38, 1.0); }' });
+const haloMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uH: { value: 900 }, uTime: G.uTime, uK: { value: 1 } },
+  vertexShader: 'attribute vec3 color; attribute float size; varying vec3 vC; uniform float uH, uTime, uK; void main(){ vC = color * uK * (0.86 + 0.14 * sin(uTime * 2.3 + position.x * 37.0 + position.y * 23.0)); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = clamp(size * uH / -p.z, 0.0, 90.0); vC *= smoothstep(0.15, 0.5, -p.z); }',
+  fragmentShader: 'varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 3.0); gl_FragColor = vec4(vC * a * ' + (IS_LITE ? '0.85' : '0.38') + ', 1.0); }' });
 quality.hooks.push(() => { haloMat.uniforms.uH.value = renderer.domElement.height * 0.78; });
 const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), DEF_BULBS = [0xffb45a, 0xff4030, 0x5a9cff, 0x58d070, 0xffc878];
 function bulbs(P, size, cols = DEF_BULBS) {
-  const g = new THREE.Group(), n = P.length, geo = new THREE.SphereGeometry(size, 10, 8), b = new THREE.InstancedMesh(geo, bulbMat, n), m4 = new THREE.Matrix4(), c = new THREE.Color(), pc = [], ps = [], pp = [];
-  P.forEach(([x, y, z], i) => { m4.makeScale(1, 1.35, 1).setPosition(x, y, z); b.setMatrixAt(i, m4); c.setHex(cols[i % cols.length]); pp.push(x, y, z); pc.push(c.r, c.g, c.b); ps.push(size * 10); b.setColorAt(i, c.multiplyScalar(5)); });
-  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(pc, 3)); hg.setAttribute('size', new THREE.Float32BufferAttribute(ps, 1)); const h = new THREE.Points(hg, haloMat); h.renderOrder = 3; h.userData.noBake = b.userData.noBake = true; h.raycast = () => {}; g.add(b, h); return g;
+  const g = new THREE.Group(), n = P.length, geo = new THREE.SphereGeometry(size, ...(IS_LITE ? [6, 4] : [10, 8])), b = new THREE.InstancedMesh(geo, bulbMat, n), m4 = new THREE.Matrix4(), c = new THREE.Color(), pc = [], ps = [], pp = [];
+  P.forEach(([x, y, z], i) => { m4.makeScale(1, 1.35, 1).setPosition(x, y, z); b.setMatrixAt(i, m4); c.setHex(cols[i % cols.length]); pp.push(x, y, z); pc.push(c.r, c.g, c.b); ps.push(size * (IS_LITE ? 21 : 10)); b.setColorAt(i, c.multiplyScalar(IS_LITE ? 1.8 : 5)); });
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(pc, 3)); hg.setAttribute('size', new THREE.Float32BufferAttribute(ps, 1)); const hm = haloMat.clone(); hm.uniforms = { uH: haloMat.uniforms.uH, uTime: G.uTime, uK: { value: 1 } }; const h = new THREE.Points(hg, hm); h.renderOrder = 3; g.userData.k = hm.uniforms.uK; g.userData.set = v => { if (b.material === bulbMat) b.material = bulbMat.clone(); b.material.color.setScalar(v * v + 0.018); hm.uniforms.uK.value = v; h.visible = v > 0.02; }; h.userData.noBake = b.userData.noBake = true; h.raycast = () => {}; g.add(b, h); return g;
 }
 // filo di lucine istanziate lungo una curva
 function stringLights(points, n, cols, size = 0.013) {
@@ -117,7 +121,7 @@ function stringLights(points, n, cols, size = 0.013) {
 // ghirlanda di abete morbida
 function garland(points, r = 0.06) {
   const seed0 = _seed; srand(points.length * 97 + (r * 1e4 | 0));
-  const curve = new THREE.CatmullRomCurve3(points), L = curve.getLength(), n = Math.round(L / r * (IS_QUEST ? 3.2 : 5)), g = new THREE.Group(), I = new THREE.InstancedMesh(BRANCH_GEO, NEEDLE, n), m4 = new THREE.Matrix4(), c = new THREE.Color(), up = new V3(), q = new Q(), z = new V3(0, 0, 1);
+  const curve = new THREE.CatmullRomCurve3(points), L = curve.getLength(), n = Math.round(L / r * (IS_LITE ? 2.6 : 5)), g = new THREE.Group(), I = new THREE.InstancedMesh(BRANCH_GEO, NEEDLE, n), m4 = new THREE.Matrix4(), c = new THREE.Color(), up = new V3(), q = new Q(), z = new V3(0, 0, 1);
   for (let i = 0; i < n; i++) { const p = curve.getPointAt((i + 0.5) / n), t = curve.getTangentAt((i + 0.5) / n); up.set(srr(-1, 1), srr(-1, 1), srr(-1, 1)).normalize().addScaledVector(t, 0.9).normalize(); q.setFromUnitVectors(z, up); const s = r * srr(1.7, 2.7); m4.compose(p, q, new V3(s, s, s)); I.setMatrixAt(i, m4); const k = srr(0.6, 1.1); I.setColorAt(i, c.setRGB(k, k, k)); }
   I.userData.noBake = true; g.add(I); g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, points.length * 6, r * 0.3, 6, false), MAT.holly)); _seed = seed0; return g;
 }
