@@ -15,6 +15,8 @@ const QLEVELS = {
 const quality = { name: 'alta', auto: true, get q() { return QLEVELS[this.name]; }, hooks: [] };
 { const u = new URLSearchParams(location.search).get('q'); if (QLEVELS[u]) { quality.name = u; quality.auto = false; } else if (IS_QUEST) quality.name = 'visore'; }
 const IS_LITE = quality.name === 'visore';
+// copiare un materiale con three.js riscrive in JSON anche le texture tenute in userData (e le ricodifica in PNG): qui si copiano solo i riferimenti
+{ const copy = THREE.Material.prototype.copy; THREE.Material.prototype.copy = function (src) { const u = src.userData; src.userData = {}; try { copy.call(this, src); } finally { src.userData = u; } this.userData = { ...u }; return this; }; }
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;

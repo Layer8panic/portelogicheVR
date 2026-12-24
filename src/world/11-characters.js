@@ -27,9 +27,27 @@ function eyeMat(iris) {
 function makeEye(parent, x, y, z, r, iris, lidMat) {
   const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); const e = addMesh(g, new THREE.SphereGeometry(r, 32, 24), iris === 0x1a0e08 ? DEER_EYE : eyeMat(iris)); e.rotation.y = -Math.sign(x) * 0.03;
   const lid = new THREE.Mesh(new THREE.SphereGeometry(r * 1.09, 32, 16, 0, TAU, 0, Math.PI / 2), lidMat); lid.userData.keep = true; g.add(lid);
-  const low = new THREE.Mesh(new THREE.SphereGeometry(r * 1.07, 32, 12, 0, TAU, Math.PI * 0.66, Math.PI * 0.34), lidMat); low.rotation.x = -0.12; g.add(low);
+  const low = new THREE.Mesh(new THREE.SphereGeometry(r * 1.07, 32, 10, 0, TAU, Math.PI * 0.74, Math.PI * 0.26), lidMat); low.rotation.x = 0.06; g.add(low);
+  addMesh(g, new THREE.SphereGeometry(r * 0.13, 10, 8), EYE_GLINT, -r * 0.28, r * 0.335, r * 0.835).userData.keep = true;
   return lid;
 }
+const EYE_GLINT = new THREE.MeshBasicMaterial({ color: 0xfff4e0 });
+/* La bocca: una linea che sorride e, quando si parla, si apre davvero, con denti e lingua.
+   L'apertura è una forma sola che si deforma, da chiusa (0) a spalancata (1). */
+const MOUTH_MAT = new THREE.MeshStandardMaterial({ roughness: 0.45, side: THREE.DoubleSide, map: canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#4a1012'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4ece0'; roundRect(g, w * 0.17, -20, w * 0.66, 20 + h * 0.3, 14); g.fill(); g.fillStyle = '#c8545c'; g.beginPath(); g.ellipse(w / 2, h * 1.02, w * 0.27, h * 0.4, 0, 0, TAU); g.fill(); }) }), LIP_MAT = std(0x7a2f26, 0.5);
+function makeMouth(parent, y0, z0, w, curl, depth, face) {
+  const N = 20, M = 6, T = x => curl * ((x / w) ** 2 - 0.55), Z = x => z0 - x * x / (2 * face), D = x => depth * Math.pow(Math.max(0, 1 - (x / w) ** 2), 0.7), pos = [], mo = [], uv = [], ix = [];
+  for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const x = (i / N * 2 - 1) * w * 0.97, t = j / M; pos.push(x, y0 + T(x), Z(x)); mo.push(0, -D(x) * t, -0.35 * D(x) * t); uv.push(i / N, 1 - t); if (i < N && j < M) { const k = j * (N + 1) + i; ix.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, k) => k % 3 === 2 ? 1 : 0), 3)); g.setIndex(ix); g.morphAttributes.position = [new THREE.Float32BufferAttribute(mo, 3)]; g.morphTargetsRelative = true;
+  const lip = (low) => { const P = []; for (let k = 0; k <= 12; k++) { const x = (k / 6 - 1) * w; P.push(new V3(x, y0 + T(x), Z(x) + 0.0012)); } const q = taperTube(P, 0.0034, 0.0034, 26, 7), a = q.attributes.position, d = new Float32Array(a.count * 3); if (low) for (let i = 0; i < a.count; i++) { const e = D(clamp(a.getX(i), -w, w)); d[i * 3 + 1] = -e; d[i * 3 + 2] = -0.35 * e; } q.morphAttributes.position = [new THREE.BufferAttribute(d, 3)]; q.morphTargetsRelative = true; return q; };
+  const up = new THREE.Mesh(lip(false), LIP_MAT), lo = new THREE.Mesh(lip(true), LIP_MAT), inn = new THREE.Mesh(g, MOUTH_MAT); for (const m of [up, lo, inn]) { m.userData.keep = true; m.raycast = () => {}; parent.add(m); } up.visible = true; for (const sx of [-1, 1]) addMesh(parent, new THREE.SphereGeometry(0.0046, 10, 8), LIP_MAT, sx * w, y0 + T(w), Z(w) + 0.0006);
+  return k => { k = clamp(k, 0, 1); inn.visible = k > 0.03; inn.morphTargetInfluences[0] = lo.morphTargetInfluences[0] = k; };
+}
+// ciocca di capelli: sottile alla radice, piena al centro, a punta in fondo
+function lock(P, r, seg = 14, rad = 8, root = 0.55) { const c = new THREE.CatmullRomCurve3(P.map(p => new V3(...p))), g = new THREE.TubeGeometry(c, IS_LITE ? Math.max(6, seg - 4) : seg, r, IS_LITE ? 6 : rad, false), a = g.attributes.position, S = g.parameters.tubularSegments, Rn = g.parameters.radialSegments, v = new V3(), q = new V3(); for (let i = 0; i <= S; i++) { const t = i / S, k = t < 0.45 ? lerp(root, 1, smooth(t / 0.45)) : Math.pow(Math.max(0, 1 - Math.pow((t - 0.45) / 0.55, 1.5)), 0.85) * 0.98 + 0.02; c.getPointAt(t, q); for (let j = 0; j <= Rn; j++) { const n = i * (Rn + 1) + j; v.fromBufferAttribute(a, n).sub(q).multiplyScalar(k).add(q); a.setXYZ(n, v.x, v.y, v.z); } } g.computeVertexNormals(); return g; }
+const hairMat = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.5, sheen: 0.45, sheenRoughness: 0.35, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.3), clearcoat: 0.3, clearcoatRoughness: 0.45 });
+// calza a righe: la trama si misura in metri, così le righe sono tutte uguali
+function stripeLimb(g) { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, Math.atan2(p.getZ(i), p.getX(i)) / TAU, p.getY(i) * 3.6 + 0.04); return g; }
 // pieghe della stoffa: creste orizzontali irregolari, più fitte dove il tessuto si accartoccia
 function crease(g, amp, fy = 26, fx = 7, where = null) { const p = g.attributes.position, n = g.attributes.normal, v = new V3(), m = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); m.fromBufferAttribute(n, i); const k = (ridged(v.x * fx, v.y * fy, v.z * fx, 3) - 0.55) * amp * 2 * (where ? where(v) : 1); p.setXYZ(i, v.x + m.x * k, v.y + m.y * k * 0.3, v.z + m.z * k); } g.computeVertexNormals(); return g; }
 // mano con dita vere, leggermente chiuse
@@ -38,6 +56,8 @@ function handOn(el, mat, side, y, s) {
   for (let k = 0; k < 4; k++) { const z = 0.03 - k * 0.0185, L = [0.05, 0.056, 0.052, 0.04][k]; const t = taperTube([new V3(side * 0.004, -0.05, z), new V3(side * 0.006, -0.05 - L * 0.55, z * 1.08), new V3(-side * 0.012, -0.05 - L, z * 1.05)], 0.0112, 0.0088, 12, 10); addMesh(el, t, mat, 0, y, 0.004, 0, 0, 0, s); addMesh(el, new THREE.SphereGeometry(0.0089, 12, 10), mat, -side * 0.012 * s, y + (-0.05 - L) * s, 0.004 + z * 1.05 * s, 0, 0, 0, s); }
   addMesh(el, taperTube([new V3(0, -0.012, 0.034), new V3(-side * 0.012, -0.034, 0.058), new V3(-side * 0.02, -0.062, 0.062)], 0.0135, 0.0098, 12, 10), mat, 0, y, 0.004, 0, 0, 0, s); addMesh(el, new THREE.SphereGeometry(0.0099, 12, 10), mat, -side * 0.02 * s, y - 0.062 * s, 0.004 + 0.062 * s, 0, 0, 0, s);
 }
+// arto tornito: spalla e gomito tondi, larghezza che cambia lungo la manica. L'origine è l'articolazione in alto
+function limb(r0, rm, r1, len, seg = 40, rings = 34) { const P = []; for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI / 2; P.push([Math.max(0.0005, r1 * Math.sin(a)), -len - r1 * Math.cos(a)]); } for (const [t, q] of [[0.75, lerp(rm, r1, 0.55)], [0.5, rm], [0.25, lerp(rm, r0, 0.55)]]) P.push([q, -len * t]); for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI / 2; P.push([Math.max(0.0005, r0 * Math.cos(a)), r0 * Math.sin(a)]); } return latheS(P, IS_LITE ? Math.round(seg * 0.7) : seg, IS_LITE ? Math.round(rings * 0.8) : rings); }
 function profileR(pts, y) { for (let i = 0; i < pts.length - 1; i++) { const [r0, y0] = pts[i], [r1, y1] = pts[i + 1]; if (y >= y0 && y <= y1) return lerp(r0, r1, (y - y0) / (y1 - y0 || 1)); } return pts[pts.length - 1][0]; }
 
 // Fumetto dei dialoghi: carta chiara, testo grande e scuro, nome del personaggio in una
@@ -97,6 +117,7 @@ class Bubble {
   }
 }
 
+const _bm1 = new THREE.Matrix4(), _bm2 = new THREE.Matrix4();
 class Character {
   constructor(kind, o = {}) {
     this.kind = kind; this.name = o.name || 'Babbo Natale'; this.pitch = o.pitch || 1; this.color = o.color || '#c8202c';
@@ -130,6 +151,7 @@ class Character {
       if (d < 0.05) { this.walk = null; this.mode = 'idle'; if (w.cb) w.cb(); }
       else { const yaw = Math.atan2(dx, dz); let dy = yaw - this.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.root.rotation.y += dy * (1 - Math.exp(-dt * 6)); const st = Math.min(d, w.speed * dt); this.root.position.x += dx / d * st; this.root.position.z += dz / d * st; const p0 = this.walkPh || 0; this.walkPh = p0 + dt * w.speed * 6.2 / s; if (Math.floor(p0 / Math.PI) !== Math.floor(this.walkPh / Math.PI)) footstep(this.root.position, this.kind === 'santa' ? 0.5 : 0.28); }
     }
+    if (this.holdMode && this.mode === 'idle') this.mode = this.holdMode;
     if (this.modeT > 0) { this.modeT -= dt; if (this.modeT <= 0 && this.mode !== 'walk' && this.mode !== 'sit') this.mode = 'idle'; }
     const m = this.mode;
     // posa di base
@@ -154,7 +176,10 @@ class Character {
     } else if (m === 'cheer') { const b = Math.abs(Math.sin(T * 6)); Object.assign(target, { y: b * 0.12 * s, sLz: 2.7, sRz: -2.7, eL: -0.3 + 0.3 * Math.sin(T * 12), eR: -0.3 + 0.3 * Math.cos(T * 12), kL: b * 0.4, kR: b * 0.4, mouth: 0.6 }); }
     else if (m === 'wave') { Object.assign(target, { sRz: -2.5, sRx: -0.2, eR: -0.5 + 0.45 * Math.sin(T * 9), sway: 0.06 * Math.sin(T * 4.5) }); }
     else if (m === 'work') { Object.assign(target, { sRx: -1.0 - 0.6 * Math.max(0, Math.sin(T * 6)), eR: -0.9, lean: 0.12, sLx: -0.6, eL: -1.0 }); }
-    else if (m === 'eat') { const k = this.eatK || 0; Object.assign(target, { sRx: -0.35 - 1.0 * k, eR: -0.5 - 1.5 * k, sRz: -0.13 + 0.45 * k, hp: 0.12 * k }); }
+    else if (m === 'hold' || m === 'sithold') { // tiene una tazza o un biscotto davanti al petto; toast = lo alza per brindare
+      const k = this.toast || 0, talk = this.talking > 0 ? 1 : 0; Object.assign(target, { sRx: -0.42 - 0.8 * k, eR: -1.22 + 0.3 * k, sRz: -0.1 - 0.1 * k }); if (this.twoHands) Object.assign(target, { sLx: -0.42 - 0.8 * k, eL: -1.22 + 0.3 * k, sLz: 0.1 + 0.1 * k }); else if (talk) Object.assign(target, { sLx: -0.5 + 0.2 * Math.sin(T * 2.3), eL: -0.95 + 0.25 * Math.sin(T * 3.1), sLz: 0.32 }); else if (m === 'sithold') Object.assign(target, { sLx: -0.42, eL: -0.75, sLz: 0.2 });
+      if (m === 'sithold') Object.assign(target, { lLx: -1.45, lRx: -1.45, kL: 1.45, kR: 1.45, y: -this.hipY * 0.42 });
+    }
     else if (m === 'sit') { Object.assign(target, { lLx: -1.45, lRx: -1.45, kL: 1.45, kR: 1.45, y: -this.hipY * 0.42, sLx: -0.4, sRx: -0.4, eL: -0.6, eR: -0.6 }); }
     else if (m === 'sitwave') { Object.assign(target, { lLx: -1.45, lRx: -1.45, kL: 1.45, kR: 1.45, y: -this.hipY * 0.42, sLx: -0.5, eL: -0.9, sRz: -2.6, sRx: -0.3, eR: -0.5 + 0.5 * Math.sin(T * 8), sway: 0.05 * Math.sin(T * 4), lean: -0.08 }); }
     // piccoli gesti spontanei quando è fermo e non parla: si guarda intorno, si sistema, si stiracchia
@@ -205,9 +230,11 @@ class Character {
         j.obj.rotation.x = j.bx + j.x; j.obj.rotation.z = j.bz + j.z + (this.kind === 'elf' && j.ear ? 0.08 * Math.sin(T * 9) * ((this.talking > 0 || m === 'dance') ? 1 : 0) : 0); }
     }
     this.head.rotation.set(P.hp, P.hy, 0);
+    // la parte bassa della barba resta sul petto e segue solo in parte la testa che gira
+    if (this.beard) { this.head.updateMatrix(); this.beard.value.copy(this.head.matrix).invert().multiply(_bm1.makeRotationY(P.hy * 0.72)).multiply(_bm2.makeTranslation(0, this.head.position.y, 0)); }
     this.shL.rotation.set(P.sLx, 0, P.sLz); this.shR.rotation.set(P.sRx, 0, P.sRz); this.elL.rotation.x = P.eL; this.elR.rotation.x = P.eR;
     this.hipL.rotation.x = P.lLx; this.hipR.rotation.x = P.lRx; this.knL.rotation.x = P.kL; this.knR.rotation.x = P.kR;
-    if (this.mouth) this.mouth.scale.y = this.mouthBase * (0.4 + clamp(P.mouth, 0, 1.2) * 1.6);
+    if (this.setMouth) this.setMouth(P.mouth * 0.9);
     // battito delle palpebre
     this.blinkT -= dt; if (this.blinkT <= 0) { this.blink = 1; this.blinkT = rnd(2, 5); }
     this.blink = Math.max(0, this.blink - dt * 7); const lidA = lerp(this.lidOpen, this.lidClosed, this.blink > 0.5 ? (1 - this.blink) * 2 : this.blink * 2);
@@ -217,47 +244,60 @@ class Character {
     if (this.bubble.sprite.visible) { const bp = this.headWorld(_v6.set(0, 0, 0)); bp.y += 0.34 * this.scale; this.bubble.place(bp, head || camera.position, dt, this.talking / (this.talkDur || 1)); }
   }
 }
-// barba scolpita: un corpo solo che scende dalle basette al petto, a ciocche ondulate che finiscono a punta
-function beardGeo() {
-  const W = IS_LITE ? 80 : 112, H = IS_LITE ? 52 : 72, g = new THREE.SphereGeometry(1, W, H), p = g.attributes.position, n = new V3();
-  for (let i = 0; i < p.count; i++) { n.fromBufferAttribute(p, i); const t = Math.acos(clamp(n.y, -1, 1)) / Math.PI, a = Math.atan2(n.x, n.z), ring = Math.pow(Math.sin(Math.PI * clamp(t, 0, 1)), 0.55);
-    const f = Math.abs(Math.sin(a)), top = lerp(0.056, 0.165, smooth((f - 0.35) / 0.6)), y = lerp(top, -0.30, Math.pow(t, 1.05)), v = clamp((top - y) / 0.35, 0, 1);
-    // davanti segue il petto: la barba ci si appoggia sopra, non ci entra dentro
-    const w = lerp(0.158, 0.185, smooth(v / 0.35)) * (1 - 0.66 * smooth((v - 0.35) / 0.65)), chest = y > -0.02 ? 0 : profileR([[0.445, -0.5], [0.43, -0.35], [0.37, -0.2], [0.27, -0.07], [0.15, 0.02]], y) + 0.07, d = lerp(0.112, 0.085, v), zc = Math.max(lerp(0.052, 0.12, smooth(v)), chest - d);
-    const lock = Math.sin(a * 9 + 1.6 * Math.sin(v * 7 + a * 2)) * 0.5 + 0.5, fine = ridged(Math.sin(a) * 9 + Math.sin(v * 9) * 0.5, v * 2.2, Math.cos(a) * 9, 3), k = 1 + (lock - 0.5) * 0.085 * smooth(v * 3) + (fine - 0.5) * 0.07;
-    p.setXYZ(i, Math.sin(a) * w * ring * k, y - 0.03 * lock * smooth((v - 0.55) / 0.45), zc + Math.cos(a) * d * ring * k); }
-  g.computeVertexNormals(); return g;
+// raggio del busto a ogni altezza, letto dalla stessa curva con cui è tornito
+function profileCurve(pts) { const c = new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(160); return y => { for (let i = 0; i < c.length - 1; i++) { const a = c[i], b = c[i + 1]; if (y >= a.y && y <= b.y) return lerp(a.x, b.x, (y - a.y) / (b.y - a.y || 1)); } return y < c[0].y ? c[0].x : 0; }; }
+/* La barba. Sopra è attaccata al mento e segue la testa; sotto è appoggiata alla giacca e gira
+   intorno al busto, che è tondo: così resta sempre fuori dalla pancia, comunque si muova la testa.
+   In mezzo si piega. bw = quanto ogni punto segue il petto (0 = testa, 1 = petto). */
+function beardGeo(chest) {
+  const W = IS_LITE ? 84 : 132, H = IS_LITE ? 54 : 84, pos = [], uv = [], bw = [], ix = [], col = [];
+  const head = y => 0.157 * Math.sqrt(Math.max(0, 1 - ((y - 0.16) / 0.165) ** 2)), base = y => y > 0.04 ? head(y) + 0.002 : y > -0.07 ? lerp(chest(0.53) + 0.004, head(0.04) + 0.002, smooth((y + 0.07) / 0.11)) : chest(y + 0.6) + 0.004;
+  const out = profileCurve([[0.522, -0.44], [0.508, -0.33], [0.474, -0.22], [0.412, -0.12], [0.338, -0.04], [0.262, 0.02], [0.2, 0.065], [0.177, 0.11], [0.164, 0.19]]);
+  for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) {
+    const s = i / W * 2 - 1, v = j / H, q = Math.abs(s), lock = 0.5 + 0.5 * Math.cos(s * Math.PI * 6 + 1.9 * Math.sin(v * 6.5 + s * 3)), fine = 0.5 + 0.5 * Math.cos(s * Math.PI * 21 + 2.6 * Math.sin(v * 8 + s * 5));
+    const wide = lerp(1.52, 0.74, smooth(v / 0.42)) * lerp(1, 0.46, smooth((v - 0.42) / 0.58)), f = s * wide;
+    const top = 0.056 + 0.118 * Math.pow(smooth((q - 0.16) / 0.84), 1.1), bot = -0.375 + 0.315 * Math.pow(q, 2.1) - 0.035 * lock * (1 - q), y = lerp(top, bot, Math.pow(v, 0.96));
+    const e = Math.pow(1 - Math.pow(q, 3.2), 0.5) * smooth(v / 0.07 + 0.12) * Math.sqrt(Math.max(0, 1 - Math.pow(v, 9))), b = base(y), r = b + Math.max(0, out(y) - b) * e * (0.8 + 0.33 * Math.sqrt(lock) * smooth(v * 5) + 0.1 * (fine - 0.5) * smooth(v * 4));
+    pos.push(Math.sin(f) * r, y, Math.cos(f) * r); uv.push(s, v); { const k = lerp(1, 0.52 + 0.48 * Math.pow(lock, 0.5), smooth(v * 5)) * (0.93 + 0.26 * (fine - 0.5)); col.push(k, k * 0.985, k * 0.96); } bw.push(Math.max(smooth((0.01 - y) / 0.12), smooth((r - 0.17) / 0.075) * smooth((0.075 - y) / 0.05)));
+    if (i < W && j < H) { const k = j * (W + 1) + i; ix.push(k, k + W + 1, k + 1, k + 1, k + W + 1, k + W + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('bw', new THREE.Float32BufferAttribute(bw, 1)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+// piega un materiale (e la sua pelliccia) tra testa e petto
+function beardBend(m, U) {
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.onBeforeCompile = (sh, r) => { if (before) before.call(m, sh, r); sh.uniforms.uBeard = U; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n attribute float bw; uniform mat4 uBeard;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = normalize(mix(objectNormal, mat3(uBeard) * objectNormal, bw));').replace('#include <project_vertex>', 'transformed = mix(transformed, (uBeard * vec4(transformed, 1.0)).xyz, bw);\n#include <project_vertex>'); };
+  m.customProgramCacheKey = () => 'barba' + key; m.needsUpdate = true;
 }
 function whiskerGeo(sx) { // baffo: grosso al centro, arricciato in punta
-  const g = taperTube([new V3(sx * 0.004, 0.107, 0.158), new V3(sx * 0.045, 0.098, 0.163), new V3(sx * 0.092, 0.086, 0.14), new V3(sx * 0.13, 0.1, 0.108), new V3(sx * 0.145, 0.124, 0.098)], 0.0235, 0.006, IS_LITE ? 32 : 56, IS_LITE ? 14 : 24), p = g.attributes.position, m = g.attributes.normal, v = new V3(), q = new V3();
+  const g = taperTube([new V3(-sx * 0.01, 0.104, 0.156), new V3(sx * 0.012, 0.108, 0.161), new V3(sx * 0.045, 0.098, 0.163), new V3(sx * 0.092, 0.086, 0.14), new V3(sx * 0.13, 0.1, 0.108), new V3(sx * 0.145, 0.124, 0.098)], 0.0235, 0.006, IS_LITE ? 32 : 56, IS_LITE ? 14 : 24), p = g.attributes.position, m = g.attributes.normal, v = new V3(), q = new V3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); q.fromBufferAttribute(m, i); const k = (Math.sin(Math.atan2(q.y, q.z) * 6 + v.x * 34 * sx) * 0.5) * 0.0032; p.setXYZ(i, v.x + q.x * k, v.y + q.y * k, v.z + q.z * k); } g.computeVertexNormals(); return g;
 }
 function buildSanta(c) {
-  const R = MAT.velvetRed, F = MAT.fur, S = SKIN_SANTA, BOOT = MAT.leather, GLOVE = MAT.leather, SF = SKIN_SANTA_F, BEARD = furry(0xf1ece2, { len: 0.011, den: 300, grav: 0.55, curl: 0.25 }), HAIRS = furry(0xf1ece2, { len: 0.012, den: 280, grav: 0.5, curl: 0.3 });
-  c.scale = 1; c.hipY = 0.92; c.headY = 1.65; c.topY = 0.62; c.lidOpen = -0.42; c.lidClosed = 1.55; c.color = '#c8202c';
+  const R = MAT.velvetRed, F = MAT.fur, S = SKIN_SANTA, BOOT = MAT.leather, GLOVE = cloth(0x1c5a34, { ds: 9 }), SF = SKIN_SANTA_F, BEARD = furry(0xf4efe6, { len: 0.015, den: 260, grav: 0.9, curl: 0.2 }), HAIRS = furry(0xf1ece2, { len: 0.012, den: 280, grav: 0.5, curl: 0.3 });
+  c.scale = 1; c.hipY = 0.92; c.headY = 1.65; c.topY = 0.62; c.lidOpen = -0.6; c.lidClosed = 1.55; c.color = '#c8202c';
   c.hips = new THREE.Group(); c.hips.position.y = c.hipY; c.root.add(c.hips);
   c.torso = new THREE.Group(); c.hips.add(c.torso);
   const prof = [[0.001, -0.2], [0.36, -0.18], [0.42, -0.05], [0.445, 0.1], [0.43, 0.25], [0.37, 0.4], [0.27, 0.53], [0.15, 0.6], [0.001, 0.63]];
   addMesh(c.torso, crease(latheS(prof, 128, 110), 0.02, 8, 4, v => 0.35 + 0.9 * Math.exp(-Math.pow((v.y - 0.05) / 0.12, 2)) + 0.5 * smooth((v.y - 0.3) / 0.2)), R);
   addMesh(c.torso, fluffyTorus(0.365, 0.06, 0.45, 7), F, 0, -0.165, 0, Math.PI / 2);
-  const strip = []; for (let y = -0.15; y <= 0.56; y += 0.04) strip.push(new V3(0, y, profileR(prof, y) + 0.012));
+  const strip = []; for (let y = -0.15; y <= 0.56; y += 0.04) strip.push(new V3(0, y, profileR(prof, y) - 0.004));
   addMesh(c.torso, taperTube(strip, 0.04, 0.032, 30, 10), F);
   const bR = profileR(prof, 0.05) + 0.006; addMesh(c.torso, new THREE.TorusGeometry(bR, 0.036, 12, 64), MAT.leather, 0, 0.05, 0, Math.PI / 2, 0, 0, 1, 1, 1.25);
   addMesh(c.torso, rbox(0.15, 0.11, 0.035, 0.015), MAT.gold, 0, 0.05, bR + 0.03); addMesh(c.torso, rbox(0.08, 0.05, 0.04, 0.01), std(0x1a1210, 0.35), 0, 0.05, bR + 0.04);
-  for (const y of [0.22, 0.34, 0.46]) addMesh(c.torso, new THREE.SphereGeometry(0.018, 10, 8), MAT.gold, 0.04, y, profileR(prof, y) + 0.04);
+  for (const y of [0.22, 0.34, 0.46]) addMesh(c.torso, new THREE.SphereGeometry(0.018, 10, 8), MAT.gold, 0.042, y, profileR(prof, y) + 0.018);
   addMesh(c.torso, fluffyTorus(0.15, 0.05, 0.45, 8), F, 0, 0.58, 0, Math.PI / 2);
-  bakeNode(c.torso);
-  // braccia
+  // braccia: le spalle partono dal busto, le maniche si stringono al gomito e si allargano al polso
   const arm = (side) => {
-    const sh = new THREE.Group(); sh.position.set(side * 0.37, 0.44, 0); c.torso.add(sh);
-    addMesh(sh, new THREE.SphereGeometry(0.1, 32, 24), R); addMesh(sh, crease(new THREE.CapsuleGeometry(0.09, 0.22, 24, 48).translate(0, 0, 0), 0.026, 15, 5), R, 0, -0.15, 0);
+    addMesh(c.torso, new THREE.SphereGeometry(1, 40, 28), R, side * 0.285, 0.44, 0, 0, 0, side * -0.5, 0.15, 0.125, 0.155);
+    const sh = new THREE.Group(); sh.position.set(side * 0.372, 0.435, 0); c.torso.add(sh);
+    addMesh(sh, crease(limb(0.116, 0.104, 0.092, 0.31, 48, 44), 0.016, 15, 5, v => smooth((-0.14 - v.y) / 0.1)), R);
     const el = new THREE.Group(); el.position.y = -0.31; sh.add(el);
-    addMesh(el, crease(new THREE.CapsuleGeometry(0.08, 0.18, 24, 48), 0.026, 18, 5), R, 0, -0.12, 0);
-    addMesh(el, fluffyTorus(0.08, 0.035, 0.4, 7, 40, 10), F, 0, -0.25, 0, Math.PI / 2);
-    handOn(el, GLOVE, side, -0.27, 1.35);
+    addMesh(el, crease(limb(0.092, 0.092, 0.099, 0.21, 48, 40), 0.016, 18, 5, v => smooth((-0.02 - v.y) / 0.06)), R);
+    addMesh(el, fluffyTorus(0.092, 0.04, 0.4, 7, 40, 10), F, 0, -0.245, 0, Math.PI / 2);
+    handOn(el, GLOVE, side, -0.272, 1.45);
     bakeNode(sh); bakeNode(el); return [sh, el];
   };
-  [c.shL, c.elL] = arm(1); [c.shR, c.elR] = arm(-1);
+  [c.shL, c.elL] = arm(1); [c.shR, c.elR] = arm(-1); bakeNode(c.torso);
   // gambe e stivali
   const leg = (side) => {
     const hp = new THREE.Group(); hp.position.set(side * 0.16, -0.12, 0); c.hips.add(hp);
@@ -274,17 +314,18 @@ function buildSanta(c) {
   const h = c.head = new THREE.Group(); h.position.y = 0.6; c.torso.add(h);
   addMesh(h, sculpt(0.158, [1, 1.04, 0.98], [
     [0, -0.004, 0.152, 0.034, 0.058, 1, [0, -0.12, 1]], [0, 0.045, 0.152, 0.022, 0.018, 1.7, [0, 0, 1]], [0.024, -0.014, 0.16, 0.018, 0.018, 1, [0.6, 0, 0.8]], [0.02, -0.022, 0.16, 0.007, -0.008], // naso
-    [0.056, 0.046, 0.14, 0.030, -0.022], [0.056, 0.082, 0.135, 0.026, 0.011], [0.056, 0.010, 0.142, 0.013, 0.006, 0.7], [0.083, -0.022, 0.118, 0.042, 0.022], // orbite, arcate, borse, zigomi
+    [0.056, 0.046, 0.14, 0.030, -0.022], [0.056, 0.082, 0.135, 0.026, 0.011], [0.056, 0.010, 0.142, 0.013, 0.006, 0.7], [0.083, -0.02, 0.118, 0.044, 0.030], // orbite, arcate, borse, zigomi
     [0.052, -0.045, 0.145, 0.013, -0.008, 2.2], [0, 0.10, 0.12, 0.006, -0.003, 0.5], [0, 0.115, 0.11, 0.006, -0.003, 0.4], [0, 0.072, 0.15, 0.007, -0.004, 2]
-  ], [[0, 0, 0.2, 0.045, 0.95], [0.083, -0.022, 0.13, 0.05, 0.85], [0.157, 0, 0, 0.04, 0.6]], 128, 96), SF, 0, 0.16, 0);
+  ], [[0, 0, 0.2, 0.045, 0.95], [0.085, -0.02, 0.13, 0.048, 1.05], [0.157, 0, 0, 0.04, 0.6]], 128, 96), SF, 0, 0.16, 0);
   for (const sx of [-1, 1]) { addMesh(h, new THREE.SphereGeometry(0.036, 24, 18), S, sx * 0.16, 0.16, -0.005, 0, sx * 0.35, 0, 0.45, 1.15, 0.8); addMesh(h, new THREE.TorusGeometry(0.026, 0.008, 10, 28), S, sx * 0.168, 0.164, 0, 0, sx * 1.15, 0, 0.8, 1.25, 1); }
-  for (const sx of [-1, 1]) c.lids.push(makeEye(h, sx * 0.056, 0.203, 0.127, 0.0275, 0x3f6ea8, S));
-  for (const sx of [-1, 1]) addMesh(h, taperTube([new V3(sx * 0.024, 0.244, 0.158), new V3(sx * 0.055, 0.258, 0.152), new V3(sx * 0.092, 0.246, 0.126)], 0.013, 0.007, 20, 10), HAIRS);
+  for (const sx of [-1, 1]) c.lids.push(makeEye(h, sx * 0.056, 0.2, 0.1255, 0.031, 0x4a80c0, S));
+  for (const sx of [-1, 1]) addMesh(h, taperTube([new V3(sx * 0.024, 0.246, 0.158), new V3(sx * 0.054, 0.264, 0.153), new V3(sx * 0.094, 0.25, 0.126)], 0.0155, 0.008, 20, 10), HAIRS);
   const glasses = MAT.gold;
   for (const sx of [-1, 1]) addMesh(h, new THREE.TorusGeometry(0.036, 0.0026, 10, 48), glasses, sx * 0.054, 0.198, 0.176, 0, sx * 0.16, 0, 1, 0.88, 1);
   addMesh(h, new THREE.TorusGeometry(0.02, 0.0024, 8, 20, Math.PI), glasses, 0, 0.198, 0.181); for (const sx of [-1, 1]) addMesh(h, taperTube([new V3(sx * 0.09, 0.205, 0.168), new V3(sx * 0.14, 0.21, 0.09), new V3(sx * 0.163, 0.205, 0.0)], 0.0022, 0.0022, 16, 6), glasses);
-  c.mouth = addMesh(h, new THREE.SphereGeometry(0.026, 20, 14), std(0x4a1614, 0.35), 0, 0.079, 0.139, 0.25, 0, 0, 1.15, 0.4, 0.6); c.mouth.userData.keep = true; c.mouthBase = 0.4;
-  addMesh(h, beardGeo(), BEARD); for (const sx of [-1, 1]) addMesh(h, whiskerGeo(sx), BEARD);
+  c.setMouth = makeMouth(h, 0.0775, 0.1475, 0.034, 0.012, 0.034, 0.12);
+  { const m = addMesh(h, beardGeo(profileCurve(prof)), BEARD.clone()); m.material.userData = { fur: BEARD.userData.fur }; m.material.vertexColors = true; m.userData.keep = true; c.beard = { value: new THREE.Matrix4() }; const fur = addFur(m, BEARD.userData.fur); beardBend(m.material, c.beard); beardBend(fur.material, c.beard); m.material.side = THREE.DoubleSide; }
+  for (const sx of [-1, 1]) addMesh(h, whiskerGeo(sx), BEARD);
   addMesh(h, fluffy(0.17, 0.07, 6, 72, 54, 9), HAIRS, 0, 0.13, -0.045, 0, 0, 0, 1.02, 0.86, 0.86);
   addMesh(h, fluffyTorus(0.158, 0.048, 0.45, 8), F, 0, 0.275, -0.01, Math.PI / 2 - 0.12);
   const hat = addMesh(h, crease(bentCone(0.168, 0.44, 0.2, 0.16, 96, 72), 0.022, 11, 6), R, 0, 0.28, -0.02, -0.12, 0, -0.12);
@@ -303,61 +344,98 @@ const ELF_LOOKS = [
   { tunic: 0xd84a7a, hat: 0xffffff, tights: 'green', hair: 0xd08a3a, eyes: 0x3d74d0, skin: 0, color: '#c03a6a' },
   { tunic: 0x3a8a2a, hat: 0xc8202c, tights: 'red', hair: 0x6b3a14, eyes: 0x6b4a2a, skin: 2, color: '#2a7a2a' }
 ];
+const ELF_WORK = [ // mestiere: capelli, cappello e attrezzi
+  { hair: 'corti', hat: 'punta', job: 'nastri' }, { hair: 'ciuffo', hat: 'punta', job: 'falegname' }, { hair: 'corti', hat: 'capotreno', job: 'treno' }, { hair: 'ricci', hat: 'cuoco', job: 'dolci' }, { hair: 'barbetta', hat: 'punta', job: 'controllo' },
+  { hair: 'lunghi', hat: 'punta', job: 'incarto' }, { hair: 'ciuffo', hat: 'punta', job: 'posta' }, { hair: 'trecce', hat: 'punta', job: 'neve' }, { hair: 'corti', hat: 'punta', job: 'pino' }];
+function elfHair(h, style, M) {
+  const add = g => addMesh(h, g, M);
+  if (style === 'ricci') { srand(4); for (let k = 0; k < 40; k++) { const a = k * 2.4, front = Math.cos(a) > 0.35, y = front ? srr(0.222, 0.25) : srr(0.1, 0.25), q = 0.148 * Math.sqrt(Math.max(0.1, 1 - ((y - 0.15) / 0.17) ** 2)) + 0.006; add(new THREE.SphereGeometry(srr(0.019, 0.028), 12, 9).translate(Math.sin(a) * q, y, Math.cos(a) * q * 0.97 - (front ? 0 : 0.006))); } return; }
+  // frangia: ciocche che partono dal cappello e girano tutte da una parte
+  const dir = style === 'ciuffo' ? 1 : -1, n = style === 'trecce' ? 8 : 7; for (let k = 0; k < n; k++) { const u = k / (n - 1) * 2 - 1, x = u * 0.105, z = 0.134 - x * x * 3.6, sw = style === 'trecce' ? Math.sign(u || 1) * 0.03 : dir * 0.03; add(lock([[x, 0.262, z - 0.012], [x + sw * 0.35, 0.244, z + 0.012], [x + sw, 0.222 - 0.012 * (1 - Math.abs(u)), z + 0.006], [x + sw * 1.35, 0.212 - 0.006 * (k % 2), z - 0.004]], 0.0165)); }
+  if (style === 'ciuffo') for (let k = 0; k < 4; k++) add(lock([[-0.055 + k * 0.026, 0.25, 0.13], [-0.03 + k * 0.03, 0.226, 0.155], [0.012 + k * 0.026, 0.203 - k * 0.002, 0.152 - k * 0.006], [0.05 + k * 0.018, 0.2, 0.134 - k * 0.01]], 0.0145));
+  const long = style === 'lunghi' ? 0.075 : style === 'barbetta' ? 0.03 : 0; for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) { const a = 1.15 + k * 0.42, R = 0.142, X = Math.sin(a) * R * sx, Z = Math.cos(a) * R; add(lock([[X * 0.96, 0.255, Z], [X * 1.1, 0.2, Z * 1.06], [X * 1.13, 0.142 - long * 0.5, Z * 1.05 - 0.004], [X * 1.08 + sx * 0.012, 0.098 - long, Z * 1.02 + 0.008]], 0.021 - k * 0.001, 14, 8, 0.8)); }
+  for (let k = 0; k < 5; k++) { const x = (k - 2) * 0.052, z = -0.13 + x * x * 3; add(lock([[x, 0.25, z], [x * 1.1, 0.18, z - 0.022], [x * 1.12, 0.11 - long * 0.4, z - 0.014], [x * 1.05, 0.07 - long, z + 0.004]], 0.025, 14, 8, 0.8)); }
+  if (style === 'trecce') for (const sx of [-1, 1]) { for (let k = 0; k < 7; k++) { const y = 0.1 - k * 0.03; for (const q of [-1, 1]) add(new THREE.SphereGeometry(0.02 - k * 0.0009, 12, 9).scale(0.85, 1.15, 0.8).rotateZ(q * 0.5).translate(sx * (0.142 + 0.004 * k) + q * 0.0085, y, 0.02 + 0.007 * k)); } add(lock([[sx * 0.168, -0.1, 0.062], [sx * 0.17, -0.122, 0.066], [sx * 0.172, -0.145, 0.064]], 0.015)); }
+  if (style === 'barbetta') { for (let k = 0; k < 5; k++) { const x = (k - 2) * 0.017; add(lock([[x, 0.046, 0.118 - x * x * 6], [x * 1.1, 0.024, 0.132 - x * x * 6], [x * 0.7, 0.0 - 0.012 * (2 - Math.abs(k - 2)), 0.128]], 0.0125, 12, 8, 0.8)); } for (const sx of [-1, 1]) add(lock([[sx * 0.006, 0.103, 0.15], [sx * 0.028, 0.1, 0.15], [sx * 0.05, 0.107, 0.136]], 0.0085, 12, 8, 0.7)); }
+}
+// gli attrezzi del mestiere: un pezzo solo sulla testa e uno sul busto
+function elfTools(job, T, H, hatY) {
+  const G = 0xd9a441, W = 0xf2ead8, K = 0x15110f, L = 0x5a3218, RD = 0xb01a22, GR = 0x17552c, cyl = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n), ring = (R, q, n = 36) => new THREE.TorusGeometry(R, q, 8, n), sph = (q, n = 14) => new THREE.SphereGeometry(q, n, n * 0.7 | 0);
+  // grembiule: un foglio curvo davanti alla tunica
+  const apron = (col, trim, y0, y1, half) => { const N = 22, M = 14, pos = [], ix = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const y = lerp(y0, y1, j / M), f = (i / N * 2 - 1) * half * (y > 0.06 ? lerp(1, 0.62, smooth((y - 0.06) / 0.1)) : 1), q = profileR([[0.179, -0.14], [0.177, -0.085], [0.168, 0.0], [0.158, 0.1], [0.144, 0.2], [0.11, 0.27]], y) + 0.0085; pos.push(Math.sin(f) * q, y, Math.cos(f) * q); if (i < N && j < M) { const k = j * (N + 1) + i; ix.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); T.push([g, col]); const e = (j0, i0, j1, i1) => { const P = []; for (let k = 0; k <= 10; k++) { const j = Math.round(lerp(j0, j1, k / 10)), i = Math.round(lerp(i0, i1, k / 10)), q = (j * (N + 1) + i) * 3; P.push(new V3(pos[q], pos[q + 1], pos[q + 2]).multiply(new V3(1.004, 1, 1.004))); } T.push([taperTube(P, 0.0035, 0.0035, 20, 6), trim]); }; e(0, 0, 0, N); e(0, 0, M, 0); e(0, N, M, N); e(M, 0, M, N); T.push([ring(0.166, 0.006).rotateX(Math.PI / 2).translate(0, 0.055, 0), trim]); for (const sx of [-1, 1]) T.push([taperTube([new V3(sx * 0.074, y1 - 0.004, 0.131), new V3(sx * 0.077, 0.225, 0.111), new V3(sx * 0.072, 0.262, 0.078)], 0.006, 0.006, 12, 6), trim]); };
+  if (job === 'nastri') { for (const sx of [-1, 1]) { H.push([ring(0.034, 0.0085).rotateX(-0.45).translate(sx * 0.041, 0.292, 0.158), G], [sph(0.031, 18).scale(1, 1, 0.42).rotateX(-0.45).translate(sx * 0.041, 0.292, 0.157), 0x2a5a66]); } H.push([ring(0.163, 0.0085, 48).scale(1, 1, 1.5).rotateX(Math.PI / 2 - 0.12).translate(0, 0.285, 0), L]); T.push([rbox(0.016, 0.1, 0.007, 0.003).rotateZ(0.25).translate(0.135, 0.0, 0.105), 0x9aa0a6], [ring(0.014, 0.006, 20).translate(0.121, 0.055, 0.108), 0x9aa0a6]); }
+  if (job === 'falegname') { apron(0x7a4a26, 0x3e2412, -0.115, 0.19, 0.95); T.push([rbox(0.1, 0.055, 0.012, 0.005).translate(0, -0.045, 0.186), 0x8a5a30], [cyl(0.004, 0.004, 0.075, 8).rotateZ(0.12).translate(0.018, -0.005, 0.188), 0xe8b84a], [rbox(0.012, 0.06, 0.006, 0.002).rotateZ(-0.15).translate(-0.02, -0.005, 0.188), 0x9aa0a6]); H.push([cyl(0.0055, 0.0055, 0.12, 6).rotateX(1.25).rotateY(0.25).translate(0.164, 0.212, 0.03), 0xf0b429], [cyl(0.0015, 0.0055, 0.016, 6).rotateX(1.25).rotateY(0.25).translate(0.18, 0.233, 0.095), W], [cyl(0.0058, 0.0058, 0.012, 6).rotateX(1.25).rotateY(0.25).translate(0.149, 0.192, -0.03), 0xd86a6a]); }
+  if (job === 'treno') { T.push([ring(0.107, 0.02, 40).scale(1, 1, 0.8).rotateX(Math.PI / 2 + 0.12).translate(0, 0.262, 0.006), RD], [sph(0.02).translate(0.02, 0.244, 0.112), RD], [lock([[0.02, 0.244, 0.116], [0.012, 0.21, 0.146], [0.0, 0.17, 0.15]], 0.021), RD], [lock([[0.024, 0.244, 0.116], [0.05, 0.215, 0.14], [0.064, 0.18, 0.142]], 0.02), RD], [cyl(0.011, 0.011, 0.024, 14).rotateX(Math.PI / 2).translate(-0.045, 0.13, 0.172), G], [rbox(0.03, 0.011, 0.012, 0.003).translate(-0.062, 0.139, 0.17), G], [taperTube([new V3(-0.045, 0.142, 0.168), new V3(-0.06, 0.2, 0.146), new V3(-0.07, 0.262, 0.088)], 0.0025, 0.0025, 14, 5), W]); }
+  if (job === 'dolci') { apron(0xf0e8da, RD, -0.115, 0.19, 0.95); for (const [x, y, c] of [[-0.03, -0.04, RD], [0.035, -0.055, GR], [0.0, 0.12, G]]) T.push([sph(0.011).scale(1, 1, 0.5).translate(x, y, y > 0 ? 0.167 : 0.187), c], [new THREE.ConeGeometry(0.008, 0.012, 10).rotateZ(Math.PI / 2).translate(x + 0.014, y, y > 0 ? 0.166 : 0.186), c], [new THREE.ConeGeometry(0.008, 0.012, 10).rotateZ(-Math.PI / 2).translate(x - 0.014, y, y > 0 ? 0.166 : 0.186), c]); }
+  if (job === 'controllo') { for (const sx of [-1, 1]) H.push([ring(0.045, 0.0042, 40).scale(1, 0.95, 1).rotateY(sx * 0.22).translate(sx * 0.055, 0.165, 0.163), G], [taperTube([new V3(sx * 0.099, 0.17, 0.15), new V3(sx * 0.142, 0.18, 0.08), new V3(sx * 0.152, 0.178, 0.0)], 0.003, 0.003, 12, 6), G]); H.push([ring(0.013, 0.0035, 16).scale(1, 0.8, 1).translate(0, 0.17, 0.172), G]); T.push([rbox(0.085, 0.11, 0.008, 0.004).rotateY(0.55).translate(0.098, 0.02, 0.145), 0x6b4426], [rbox(0.072, 0.09, 0.004, 0.002).rotateY(0.55).translate(0.102, 0.018, 0.1505), W], [rbox(0.03, 0.012, 0.01, 0.003).rotateY(0.55).translate(0.102, 0.068, 0.151), G]); for (let k = 0; k < 4; k++) T.push([rbox(0.048, 0.004, 0.003, 0.001).rotateY(0.55).translate(0.1035, 0.045 - k * 0.018, 0.1535), k % 2 ? 0x4a6a9a : RD]); }
+  if (job === 'incarto') { const P = []; for (let k = 0; k <= 16; k++) { const a = -2.5 + k / 16 * 5; P.push(new V3(Math.sin(a) * 0.1, 0.29, Math.cos(a) * -0.1 + 0.0)); } T.push([taperTube([new V3(0.07, 0.03, 0.16), new V3(0.075, 0.13, 0.152), new V3(0.082, 0.23, 0.118), new V3(0.075, 0.292, 0.04), new V3(0, 0.3, -0.075), new V3(-0.075, 0.292, 0.04), new V3(-0.082, 0.23, 0.118), new V3(-0.075, 0.14, 0.15), new V3(-0.066, 0.075, 0.16)], 0.0085, 0.0085, 60, 6), 0xe8b84a]); for (let k = 0; k < 6; k++) T.push([rbox(0.014, 0.002, 0.004, 0.0008).translate(0.074 + 0.001 * k, 0.05 + k * 0.025, 0.165 - k * 0.004), K]); for (const sx of [-1, 1]) H.push([ring(0.034, 0.0135, 26).scale(1.25, 0.85, 1).rotateZ(sx * 0.4).translate(sx * 0.044, 0.3, 0.152), RD], [lock([[sx * 0.006, 0.292, 0.158], [sx * 0.03, 0.262, 0.17], [sx * 0.048, 0.236, 0.166]], 0.013), RD]); H.push([sph(0.018).translate(0, 0.297, 0.158), RD]); T.push([cyl(0.026, 0.026, 0.022, 24).rotateZ(Math.PI / 2).translate(0.158, -0.005, 0.07), GR], [cyl(0.032, 0.032, 0.004, 24).rotateZ(Math.PI / 2).translate(0.172, -0.005, 0.07), 0x8a5a30], [cyl(0.032, 0.032, 0.004, 24).rotateZ(Math.PI / 2).translate(0.145, -0.005, 0.07), 0x8a5a30]); }
+  if (job === 'posta') { { const sh = new THREE.Shape(), N = 28, A = 1.2, ro = a => 0.15 + 0.088 * Math.cos(a * 0.86) ** 0.8; for (let i = 0; i <= N; i++) { const a = (i / N * 2 - 1) * A; sh[i ? 'lineTo' : 'moveTo'](Math.sin(a) * ro(a), Math.cos(a) * ro(a)); } for (let i = N; i >= 0; i--) { const a = (i / N * 2 - 1) * A; sh.lineTo(Math.sin(a) * 0.146, Math.cos(a) * 0.146); }
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0018, bevelSize: 0.0018, bevelSegments: 2 }).rotateX(Math.PI / 2), p = g.attributes.position; const Y = q => 0.256 - 0.55 * Math.max(0, q - 0.146); const n = g.attributes.normal, cap = Array.from({ length: p.count }, (_, i) => Math.abs(n.getY(i)) > 0.95 ? Math.sign(n.getY(i)) : 0); for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Y(Math.hypot(p.getX(i), p.getZ(i)))); g.computeVertexNormals(); cap.forEach((c, i) => { if (!c) return; const q = Math.hypot(p.getX(i), p.getZ(i)) || 1; n.setXYZ(i, c * 0.48 * p.getX(i) / q, c * 0.87, c * 0.48 * p.getZ(i) / q); }); H.push([g, 0x155a2a]); const P = []; for (let i = 0; i <= N; i++) { const a = (i / N * 2 - 1) * A, q = ro(a) + 0.001; P.push(new V3(Math.sin(a) * q, Y(q) - 0.002, Math.cos(a) * q)); } H.push([taperTube(P, 0.0042, 0.0042, 40, 7), G]); } T.push([taperTube([new V3(-0.09, 0.262, 0.07), new V3(-0.03, 0.17, 0.158), new V3(0.06, 0.07, 0.168), new V3(0.15, -0.02, 0.09)], 0.009, 0.009, 30, 6), L], [rbox(0.09, 0.075, 0.045, 0.012).rotateY(1.0).translate(0.17, -0.05, 0.075), 0x7a4a26], [rbox(0.094, 0.035, 0.049, 0.01).rotateY(1.0).translate(0.171, -0.03, 0.076), 0x5a3218], [sph(0.007).translate(0.192, -0.045, 0.092), G], [rbox(0.05, 0.05, 0.004, 0.001).rotateZ(0.2).rotateY(1.0).translate(0.165, 0.002, 0.068), W]); }
+  if (job === 'neve') { for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; T.push([rbox(0.052, 0.006, 0.006, 0.002).rotateZ(a).translate(0, 0.2, 0.153), 0xe8f4fc]); for (const q of [-1, 1]) for (const w of [-1, 1]) T.push([rbox(0.015, 0.0045, 0.005, 0.0015).rotateZ(a + w * 0.8).translate(Math.cos(a) * q * 0.019 , 0.2 + Math.sin(a) * q * 0.019, 0.154), 0xe8f4fc]); } for (const sx of [-1, 1]) H.push([ring(0.011, 0.005, 16).translate(sx * 0.167, -0.096, 0.06), RD], [sph(0.0135).scale(1.5, 0.8, 0.8).translate(sx * 0.167 + 0.016, -0.09, 0.072), RD], [sph(0.0135).scale(1.5, 0.8, 0.8).translate(sx * 0.167 - 0.016, -0.09, 0.072), RD]); }
+  if (job === 'pino') { for (const [x, a] of [[-0.022, 0.5], [0.024, -0.45]]) H.push([sph(0.03, 14).scale(0.42, 1.25, 0.2).rotateZ(a).translate(0.07 + x, 0.292, 0.146), GR]); for (const [x, y] of [[0.06, 0.272], [0.076, 0.264], [0.07, 0.282]]) H.push([sph(0.0105).translate(x, y, 0.166), RD]); T.push([rbox(0.075, 0.06, 0.014, 0.006).rotateY(-0.35).translate(-0.06, -0.035, 0.172), 0x2a6a22], [cyl(0.027, 0.027, 0.01, 22).rotateX(Math.PI / 2).rotateY(-0.35).translate(-0.062, 0.005, 0.172), 0xb06a2a]); for (const [x, y] of [[-0.07, 0.01], [-0.055, 0.016], [-0.062, 0.0]]) T.push([sph(0.0038, 8).translate(x, y, 0.1785), 0x3a2010]); }
+}
+// colletto a otto punte, di feltro spesso
+function collarGeo() {
+  const N = 128, M = 9, pos = [], ix = [], R = a => { const k = Math.abs(((a / TAU * 8) % 1 + 1) % 1 * 2 - 1); return lerp(0.103, 0.166, Math.pow(k, 1.15)); }, Y = q => 0.012 - 2.75 * q * q, row = N + 1;
+  for (let j = 0; j <= M * 2 + 1; j++) for (let i = 0; i <= N; i++) { const a = i / N * TAU, top = j <= M, t = top ? j / M : (M * 2 + 1 - j) / M, q = lerp(0.045, R(a), t), e = 0.009 * (top ? 1 - 0.6 * t ** 8 : 0); pos.push(Math.sin(a) * q, Y(q) + e, Math.cos(a) * q); if (i < N && j <= M * 2) { const k = j * row + i; ix.push(k, k + row, k + 1, k + 1, k + row, k + row + 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0).map((_, i) => i % 2 ? pos[(i >> 1) * 3 + 2] * 6 : pos[(i >> 1) * 3] * 6), 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
 function buildElf(c, o) {
-  const L = ELF_LOOKS[o.look % ELF_LOOKS.length], S = SKINS[L.skin], s = o.scale || 1;
+  const L = ELF_LOOKS[o.look % ELF_LOOKS.length], K = ELF_WORK[o.look % ELF_WORK.length], S = SKINS[L.skin], s = o.scale || 1, tl = [], hl = [];
   const deep = c => new THREE.Color(c).multiplyScalar(0.62).getHex(), TUN = cloth(deep(L.tunic), { ds: 6 }), SF = SKINS_F[L.skin];
-  const HAT = cloth(deep(L.hat), { ds: 6 }), HAIR = furry(deep(L.hair), { len: 0.026, den: 230, grav: 0.8, curl: 0.55 }), TIGHT = cloth(0xffffff, { ds: [6, 10], sheen: 0.2 }); TIGHT.map = L.tights === 'red' ? TEX.tightsRed : TEX.tightsGreen;
+  const HAT = cloth(deep(L.hat), { ds: 6 }), HAIR = hairMat(deep(L.hair)), TIGHT = cloth(0xffffff, { ds: [6, 10], sheen: 0.2 }); TIGHT.map = L.tights === 'red' ? TEX.tightsRed : TEX.tightsGreen;
   const SHOE = MAT.leather.clone(); SHOE.userData = {}; patch(SHOE, {}); SHOE.color.setHex(deep(L.hat === 0xffffff || L.hat === 0xf2f2f2 ? 0xa0202a : L.hat));
-  c.scale = s; c.hipY = 0.44; c.headY = 0.95; c.topY = 0.55; c.lidOpen = -0.5; c.lidClosed = 1.55; c.color = L.color;
+  c.scale = s; c.hipY = 0.44; c.headY = 0.95; c.topY = 0.55; c.lidOpen = -0.8; c.lidClosed = 1.55; c.color = L.color;
   c.hips = new THREE.Group(); c.hips.position.y = c.hipY; c.root.add(c.hips);
   c.torso = new THREE.Group(); c.hips.add(c.torso);
-  const tg = latheS([[0.001, -0.1], [0.175, -0.085], [0.165, 0.0], [0.155, 0.1], [0.14, 0.2], [0.105, 0.27], [0.05, 0.3], [0.001, 0.31]], 112, 72); crease(tg, 0.006, 16, 10, v => 0.4 + Math.exp(-Math.pow((v.y - 0.03) / 0.06, 2)));
-  { const p = tg.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y < -0.06) { const a = Math.atan2(v.z, v.x), f = Math.abs(((a / TAU * 14) % 1 + 1) % 1 * 2 - 1); v.y -= 0.045 * f; } p.setXYZ(i, v.x, v.y, v.z); } tg.computeVertexNormals(); }
+  const tg = latheS([[0.001, -0.1], [0.175, -0.085], [0.165, 0.0], [0.155, 0.1], [0.14, 0.2], [0.105, 0.27], [0.05, 0.3], [0.001, 0.31]], IS_LITE ? 84 : 112, IS_LITE ? 40 : 72); crease(tg, 0.006, 16, 10, v => 0.4 + Math.exp(-Math.pow((v.y - 0.03) / 0.06, 2)));
+  const zig = a => Math.abs(((a / TAU * 14) % 1 + 1) % 1 * 2 - 1); { const p = tg.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y < -0.06) v.y -= 0.045 * zig(Math.atan2(v.z, v.x)); p.setXYZ(i, v.x, v.y, v.z); } tg.computeVertexNormals(); }
   addMesh(c.torso, tg, TUN);
+  { const P = []; for (let k = 0; k < 112; k++) { const a = k / 112 * TAU; P.push(new V3(Math.cos(a) * 0.1755, -0.0875 - 0.045 * zig(a), Math.sin(a) * 0.1755)); } addMesh(c.torso, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, true), IS_LITE ? 112 : 224, 0.0058, 6, true), HAT); } // orlo del colore del cappello
   addMesh(c.torso, new THREE.TorusGeometry(0.158, 0.018, 10, 48), MAT.leather, 0, 0.03, 0, Math.PI / 2);
-  addMesh(c.torso, rbox(0.06, 0.045, 0.02, 0.008), MAT.gold, 0, 0.03, 0.172);
-  const col = new THREE.ExtrudeGeometry(starShape(0.15, 0.085, 8), { depth: 0.02, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 }); col.rotateX(-Math.PI / 2);
-  addMesh(c.torso, col, HAT, 0, 0.285, 0);
-  for (const y of [0.1, 0.18]) addMesh(c.torso, new THREE.SphereGeometry(0.013, 8, 6), MAT.gold, 0, y, profileR([[0.165, 0.0], [0.155, 0.1], [0.14, 0.2]], y) + 0.008);
-  bakeNode(c.torso);
+  tl.push([rbox(0.06, 0.045, 0.02, 0.008).translate(0, 0.03, 0.172), 0xd9a441], [rbox(0.036, 0.024, 0.022, 0.004).translate(0, 0.03, 0.1725), 0x1a1210]);
+  // colletto di feltro: le punte scendono sulle spalle e finiscono con un sonaglio
+  if (K.job === 'neve') addMesh(c.torso, fluffyTorus(0.098, 0.034, 0.4, 7, 56, 14).scale(1, 1, 0.8), MAT.fur, 0, 0.274, 0.004, Math.PI / 2);
+  else { addMesh(c.torso, collarGeo(), HAT, 0, 0.297, 0); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; tl.push([new THREE.SphereGeometry(0.0105, 12, 9).translate(Math.sin(a) * 0.163, 0.226, Math.cos(a) * 0.163), 0xd9a441]); } }
+  if (!['falegname', 'dolci'].includes(K.job)) for (const y of [0.1, 0.16]) tl.push([new THREE.SphereGeometry(0.012, 12, 9).scale(1, 1, 0.6).translate(K.job === 'treno' ? 0.022 : 0, K.job === 'neve' ? y - 0.02 : y, profileR([[0.165, 0.0], [0.155, 0.1], [0.14, 0.2]], y) + 0.005), 0xd9a441]);
   const arm = (side) => {
-    const sh = new THREE.Group(); sh.position.set(side * 0.145, 0.235, 0); c.torso.add(sh);
-    addMesh(sh, crease(new THREE.CapsuleGeometry(0.038, 0.09, 16, 32), 0.008, 38, 14), TUN, 0, -0.065, 0);
+    addMesh(c.torso, new THREE.SphereGeometry(1, 24, 18), TUN, side * 0.112, 0.222, 0, 0, 0, side * -0.55, 0.062, 0.05, 0.062);
+    const sh = new THREE.Group(); sh.position.set(side * 0.147, 0.228, 0); c.torso.add(sh);
+    addMesh(sh, crease(limb(0.054, 0.049, 0.036, 0.14, 32, 30), 0.005, 34, 14, v => smooth((-0.05 - v.y) / 0.04)), TUN);
     const el = new THREE.Group(); el.position.y = -0.14; sh.add(el);
-    addMesh(el, crease(new THREE.CapsuleGeometry(0.034, 0.07, 16, 32), 0.008, 42, 14), TUN, 0, -0.05, 0);
-    addMesh(el, fluffyTorus(0.036, 0.016, 0.35, 8, 32, 8), MAT.fur, 0, -0.1, 0, Math.PI / 2);
-    handOn(el, S, side, -0.108, 0.72);
+    addMesh(el, crease(limb(0.036, 0.036, 0.042, 0.082, 32, 26), 0.005, 40, 14, v => smooth((-0.015 - v.y) / 0.03)), TUN);
+    addMesh(el, fluffyTorus(0.037, 0.0165, 0.35, 8, 32, 8), MAT.fur, 0, -0.1, 0, Math.PI / 2);
+    handOn(el, S, side, -0.108, 0.78);
     bakeNode(sh); bakeNode(el); return [sh, el];
   };
   [c.shL, c.elL] = arm(1); [c.shR, c.elR] = arm(-1);
   const leg = (side) => {
     const hp = new THREE.Group(); hp.position.set(side * 0.075, -0.06, 0); c.hips.add(hp);
-    addMesh(hp, new THREE.CapsuleGeometry(0.043, 0.1, 12, 28), TIGHT, 0, -0.08, 0);
+    addMesh(hp, stripeLimb(limb(0.05, 0.047, 0.041, 0.17, 28, 26)), TIGHT);
     const kn = new THREE.Group(); kn.position.y = -0.17; hp.add(kn);
-    addMesh(kn, new THREE.CapsuleGeometry(0.039, 0.09, 12, 28), TIGHT, 0, -0.07, 0);
-    addMesh(kn, taperTube([new V3(0, -0.15, -0.035), new V3(0, -0.175, 0.03), new V3(0, -0.17, 0.1), new V3(0, -0.13, 0.15), new V3(0, -0.095, 0.135)], 0.048, 0.012, 28, 12), SHOE);
+    addMesh(kn, stripeLimb(limb(0.041, 0.043, 0.034, 0.13, 28, 26).translate(0, -0.17, 0)).translate(0, 0.17, 0), TIGHT);
+    addMesh(kn, taperTube([new V3(0, -0.15, -0.035), new V3(0, -0.175, 0.03), new V3(0, -0.17, 0.1), new V3(0, -0.13, 0.15), new V3(0, -0.095, 0.135)], 0.048, 0.012, 28, 12), SHOE); addMesh(kn, new THREE.TorusGeometry(0.041, 0.012, 10, 28), SHOE, 0, -0.118, -0.004, Math.PI / 2 - 0.1);
     addMesh(kn, new THREE.SphereGeometry(0.016, 10, 8), MAT.gold, 0, -0.088, 0.128);
     bakeNode(hp); bakeNode(kn); return [hp, kn];
   };
   [c.hipL, c.knL] = leg(1); [c.hipR, c.knR] = leg(-1);
-  const BROW = furry(deep(L.hair), { len: 0.007, den: 420, grav: 0.4, curl: 0.2, k: 0.5 }); const h = c.head = new THREE.Group(); h.position.y = 0.3; c.torso.add(h);
-  addMesh(h, sculpt(0.148, [1, 0.98, 0.95], [
-    [0, -0.022, 0.138, 0.022, 0.034, 1, [0, 0.12, 1]], [0, 0.012, 0.138, 0.016, 0.010, 1.6, [0, 0, 1]], [0.014, -0.03, 0.142, 0.010, 0.008, 1, [0.7, 0, 0.7]],
-    [0.055, 0.016, 0.125, 0.030, -0.020], [0.055, 0.058, 0.118, 0.022, 0.009], [0.055, -0.020, 0.125, 0.012, 0.005, 0.6], [0.082, -0.045, 0.105, 0.036, 0.020], [0, -0.115, 0.085, 0.032, 0.014],
-    [0, -0.066, 0.13, 0.011, -0.007, 0.35], [0, -0.078, 0.128, 0.011, 0.006, 0.6], [0.036, -0.055, 0.125, 0.010, -0.006]
-  ], [[0, -0.02, 0.165, 0.03, 0.6], [0.082, -0.045, 0.11, 0.038, 0.55], [0, -0.072, 0.135, 0.016, 0.5]], 96, 72), SF, 0, 0.15, 0);
+  const h = c.head = new THREE.Group(); h.position.y = 0.3; c.torso.add(h);
+  addMesh(h, sculpt(0.148, [1.01, 0.97, 0.95], [
+    [0, -0.024, 0.138, 0.021, 0.036, 1, [0, 0.16, 1]], [0, 0.012, 0.138, 0.016, 0.008, 1.6, [0, 0, 1]], [0.014, -0.03, 0.142, 0.010, 0.007, 1, [0.7, 0, 0.7]],
+    [0.055, 0.016, 0.125, 0.032, -0.021], [0.055, 0.06, 0.118, 0.022, 0.008], [0.08, -0.038, 0.108, 0.036, 0.030], [0, -0.118, 0.085, 0.030, 0.016],
+    [0.043, -0.05, 0.122, 0.009, -0.006], [0.1, -0.1, 0.05, 0.05, -0.016]
+  ], [[0, -0.022, 0.168, 0.028, 0.75], [0.08, -0.038, 0.115, 0.036, 0.85]], IS_LITE ? 72 : 96, IS_LITE ? 54 : 72), SF, 0, 0.15, 0);
   for (const sx of [-1, 1]) {
     const eg = taperTube([new V3(0, -0.055, 0), new V3(0, 0.0, 0.006), new V3(0, 0.055, 0.0), new V3(0, 0.105, -0.014)], 0.034, 0.004, 28, 22); { const p = eg.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = p.getX(i); if (p.getZ(i) > 0.004) p.setZ(i, p.getZ(i) - 0.03 * Math.exp(-(x * x) / 0.00022) * Math.exp(-((y - 0.0) ** 2) / 0.0022)); } eg.computeVertexNormals(); } const ear = addMesh(h, eg, S, sx * 0.165, 0.17, -0.01, 0.25, 0, sx * -1.2, 1, 1, 0.5); ear.userData.keep = true; c.earMeshes = (c.earMeshes || []).concat(ear);
-    c.lids.push(makeEye(h, sx * 0.055, 0.165, 0.118, 0.036, L.eyes, S));
-    addMesh(h, taperTube([new V3(sx * 0.03, 0.212, 0.137), new V3(sx * 0.056, 0.223, 0.13), new V3(sx * 0.085, 0.212, 0.108)], 0.006, 0.003, 14, 8), BROW);
+    const lid = makeEye(h, sx * 0.0545, 0.166, 0.1165, 0.0385, L.eyes, S); c.lids.push(lid); if (K.job === 'neve') { const e = addMesh(lid, new THREE.TorusGeometry(0.0425, 0.0024, 6, 24, Math.PI * 0.8).rotateZ(Math.PI * 0.1).rotateX(Math.PI / 2), MAT.black); e.userData.keep = true; }
+    addMesh(h, lock([[sx * 0.024, 0.216, 0.139], [sx * 0.054, 0.232, 0.134], [sx * 0.09, 0.216, 0.106]], K.job === 'neve' ? 0.0058 : 0.0088, 14, 8, 0.8), HAIR);
   }
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0048, 10, 32, Math.PI), std(0x6e2420, 0.35)); smile.position.set(0, 0.09, 0.136); smile.rotation.x = 0.12; smile.rotation.z = Math.PI; smile.userData.keep = true; h.add(smile); c.mouth = smile; c.mouthBase = 1;
-  for (let k = 0; k < 3; k++) for (const sx of [-1, 1]) addMesh(h, fluffy(0.055, 0.3, 5, 28, 20, k * 3 + sx), HAIR, sx * (0.09 + k * 0.025), 0.2 - k * 0.04, -0.03 - k * 0.03);
-  addMesh(h, fluffy(0.07, 0.3, 5, 32, 24, 11), HAIR, 0, 0.228, 0.075, 0, 0, 0, 1.3, 0.42, 0.7);
-  addMesh(h, fluffyTorus(0.148, 0.03, 0.4, 9), MAT.fur, 0, 0.25, 0, Math.PI / 2 - 0.08);
-  const bend = 0.18 + (o.look % 3) * 0.05;
-  const hat = addMesh(h, crease(bentCone(0.154, 0.4, bend, 0.22, 72, 56), 0.012, 15, 8), HAT, 0, 0.255, 0, -0.08, 0, -0.1);
-  addMesh(hat, new THREE.SphereGeometry(0.026, 14, 10), MAT.gold, bend, 0.4 - 0.22, 0);
-  bakeNode(h); c.addJiggle(hat, 1.6, 38, 4); for (const e of c.earMeshes) { c.addJiggle(e, 0.5, 90, 8); c.jiggles[c.jiggles.length - 1].ear = true; }
+  c.setMouth = makeMouth(h, K.hair === 'barbetta' ? 0.086 : 0.09, 0.1405, 0.036, 0.0165, 0.034, 0.13);
+  elfHair(h, K.hair, HAIR); const bend = 0.18 + (o.look % 3) * 0.05; let hat;
+  if (K.hat === 'capotreno') { hat = new THREE.Group(); hat.position.set(0, 0.25, 0); hat.rotation.x = -0.06; h.add(hat); const N = new THREE.MeshPhysicalMaterial({ color: 0x14264a, roughness: 0.7, sheen: 0.4 }); addMesh(hat, latheS([[0.156, -0.012], [0.16, 0.02], [0.158, 0.06], [0.178, 0.1], [0.182, 0.112], [0.17, 0.122], [0.08, 0.128], [0.001, 0.129]], 56, 40), N); { const vg = new THREE.CylinderGeometry(0.212, 0.212, 0.008, 40, 1, false, -1.05, 2.1), q = vg.attributes.position; for (let i = 0; i < q.count; i++) { const z = q.getZ(i); q.setY(i, q.getY(i) - 0.55 * Math.max(0, z - 0.13)); } vg.computeVertexNormals(); addMesh(hat, vg, MAT.black, 0, 0.0, 0.0); } addMesh(hat, tinted([[new THREE.TorusGeometry(0.161, 0.008, 8, 56).scale(1, 1, 1.6).rotateX(Math.PI / 2).translate(0, 0.028, 0), 0xd9a441], [new THREE.CylinderGeometry(0.026, 0.026, 0.01, 26).rotateX(Math.PI / 2).translate(0, 0.066, 0.162), 0xd9a441], [starGeo(0.018, 0.006).translate(0, 0.066, 0.17), 0xb01a22]]), TOY_MAT); }
+  else if (K.hat === 'cuoco') { hat = new THREE.Group(); hat.position.set(0, 0.245, 0); hat.rotation.set(-0.08, 0, -0.06); h.add(hat); const W = cloth(0xeee6d8, { ds: 5, sheen: 0.4 }), puff = new THREE.SphereGeometry(1, 56, 30), q = puff.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), a = Math.atan2(z, x), k = 1 + 0.055 * Math.cos(a * 11) * (1 - y * y * 0.6); q.setXYZ(i, x * 0.19 * k, y * 0.105 + 0.03 * y * y, z * 0.19 * k); } puff.computeVertexNormals(); addMesh(hat, puff, W, 0, 0.165, 0); const band = new THREE.CylinderGeometry(0.157, 0.155, 0.1, 64, 4, true), b = band.attributes.position; for (let i = 0; i < b.count; i++) { const a = Math.atan2(b.getZ(i), b.getX(i)), k = 1 + 0.012 * Math.cos(a * 22); b.setX(i, b.getX(i) * k); b.setZ(i, b.getZ(i) * k); } band.computeVertexNormals(); addMesh(hat, band, W, 0, 0.045, 0); addMesh(hat, new THREE.TorusGeometry(0.157, 0.0065, 8, 56), MAT.red, 0, 0.02, 0, Math.PI / 2); }
+  else { addMesh(h, fluffyTorus(0.148, 0.03, 0.4, 9), MAT.fur, 0, 0.25, 0, Math.PI / 2 - 0.08); hat = addMesh(h, crease(bentCone(0.154, 0.4, bend, 0.22, IS_LITE ? 48 : 72, IS_LITE ? 34 : 56), 0.012, 15, 8), HAT, 0, 0.255, 0, -0.08, 0, -0.1); addMesh(hat, new THREE.SphereGeometry(0.026, 14, 10), MAT.gold, bend, 0.4 - 0.22, 0); }
+  elfTools(K.job, tl, hl); addMesh(c.torso, tinted(tl), TOY_MAT).userData.keep = true; if (hl.length) addMesh(h, tinted(hl), TOY_MAT).userData.keep = true;
+  bakeNode(c.torso); bakeNode(h); if (hat.isGroup) bakeNode(hat); c.addJiggle(hat, hat.isGroup ? 0.35 : 1.6, 38, 4); for (const e of c.earMeshes) { c.addJiggle(e, 0.5, 90, 8); c.jiggles[c.jiggles.length - 1].ear = true; }
   c.root.scale.setScalar(s);
 }

@@ -30,9 +30,12 @@ const SCRIPT = {
     [0, 'Babbo Natale! Le sette macchine sono ferme, una dopo l\'altra!', 'cheer'],
     [7, 'Dentro ogni macchina c\'è una porta logica. È un cervello piccolissimo: le arrivano degli 1 e degli 0, e lei risponde con un 1 oppure con uno 0.'],
     [7, '1 vuol dire sì, acceso, c\'è. 0 vuol dire no, spento, non c\'è. Anche i computer parlano così.'],
+    ['prova'],
     [8, 'Io ne so tre: sì, no e biscotto.'],
     ['S', 'Costruisci tu il regalo di Giulia, dal primo pezzo di legno fino al fiocco. Ogni macchina che riparte riaccende un anello dell\'albero.', 'wave']
   ],
+  // la lanterna: 1 e 0 si provano con le mani, prima ancora di entrare in fabbrica
+  lantern: { ask: 'Provaci tu! Premi il pulsante e accendi la lanterna.', on: 'Accesa! Questo è un 1. Adesso spegnila.', off: 'Spenta! Questo è uno 0. Visto? Sai già tutto quello che sa un computer.', hint: 'Il pulsante è qui, davanti a te. Premilo con la mano!' },
   // per ogni macchina: intro (che cosa serve, chi sono A, B e Y), rows (il commento a ogni caso
   // appena lo si prova: che cosa è successo e perché), found (la regola, legata alle porte già viste), win (dove si trova nella vita vera)
   stations: [
@@ -80,8 +83,12 @@ const SCRIPT = {
   tree: [['S', 'Oh oh oh! La fabbrica è ripartita, e l\'albero ha tutti e sette i suoi anelli. Sei stato straordinario!', 'wave'], ['S', 'Manca solo la stella, lassù in cima. E quella spetta a te: premi il grande pulsante rosso!']],
   treeHint: 'Il pulsante rosso è proprio davanti a te. Premilo con tutta la mano!',
   star: [[7, 'La stella! Si vede da tutto il Polo Nord!', 'cheer'], ['S', 'Adesso la slitta conosce la strada. Venite in salotto: il latte è caldo e i biscotti sono appena sfornati!']],
-  living: [['S', 'Vieni vicino al fuoco. Prendi un biscotto e portalo alla bocca, oppure bevi un sorso di latte!']],
-  livingAte: [['S', 'Buoni, vero? Cannella, zenzero e un pizzico di logica.', 'talk'], [7, 'Croccantissimi!'], [8, 'Io ne ho già mangiati quattro. Va bene, cinque.'], ['S', 'Si è fatto tardi. Usciamo, voglio salutarti prima di partire.', 'wave']],
+  living: [['S', 'Vieni vicino al fuoco, ti sei meritato una pausa! Latte o biscotti? Sul carrellino c\'è tutto: serviti pure!']],
+  livingHint: 'Il carrellino è proprio davanti a te. Prendi quello che preferisci!',
+  livingAte: {
+    biscotto: [['S', 'Ottima scelta! Cannella, zenzero e un pizzico di logica.']], latte: [['S', 'Alla salute! Latte caldo e miele, la ricetta di mia nonna.']],
+    poi: [[7, 'Latte o biscotti? È una OR: va bene uno, va bene l\'altro, e vanno bene anche tutti e due!'], [8, 'Io invece sono una AND: li voglio sempre insieme!'], ['S', 'Si è fatto tardi. Usciamo, voglio salutarti prima di partire.']]
+  },
   yard: [['S', 'Senti che aria! La slitta è carica, e le renne non stanno più ferme.', 'wave'], ['S', 'Anzi no, manca un regalo. Il tuo! Prendi il cavallino di Giulia e mettilo nel mio sacco.', 'talk'], ['give'], ['S', 'Ecco, adesso c\'è proprio tutto. Domattina Giulia salterà di gioia, e sarà merito tuo.', 'cheer'], ['S', 'Grazie, amico mio. Da stanotte sei ufficialmente un Mago delle Porte Logiche.', 'talk'], [7, 'Evviva il Mago!', 'cheer'], ['S', 'Ora devo andare: c\'è un mondo intero che aspetta.'], ['board'], ['S', 'Oh oh oh! Buon Natale a tutti!'], ['fly'], [7, 'Guarda, vola dentro l\'aurora!', 'cheer'], [8, 'Ciao Babbo! E portami un cappello nuovo!', 'cheer'], ['end']],
   giveHint: 'Il pacco è lì, sulla cassa di legno. Prendilo e lascialo cadere nel sacco!'
 };

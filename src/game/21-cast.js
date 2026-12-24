@@ -8,20 +8,7 @@ function buildCharacters() {
   ELF_NAMES.forEach((n, k) => elves.push(new Character('elf', { name: n, look: k, scale: 0.95 + (k % 3) * 0.05, pitch: 0.85 + (k % 4) * 0.12 })));
 }
 function buildProps() {
-  // salotto: biscotti e latte
-  for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; makeCookie(new V3(1.15 + Math.cos(a) * 0.1, 0.56, 1.95 + Math.sin(a) * 0.1), 'house'); }
-  for (const [x, z] of [[0.92, 1.8], [1.0, 2.25]]) {
-    const g = new THREE.Group(); addMesh(g, new THREE.CylinderGeometry(0.038, 0.034, 0.13, 20, 1, true), MAT.glass).userData.noRay = false;
-    const milk = addMesh(g, new THREE.CylinderGeometry(0.035, 0.032, 0.11, 20), MAT.milk, 0, -0.008, 0); addMesh(g, new THREE.CylinderGeometry(0.034, 0.034, 0.006, 20), MAT.glass, 0, -0.063, 0);
-    new Prop({ name: 'Latte', mesh: g, half: [0.038, 0.065, 0.038], mass: 0.25, sound: 'glass', area: 'house', home: homeAt(x, 0.6, z),
-      init: p => { p.level = 1; p.milk = milk; p.gulpT = 0; },
-      behave: (p, dt) => {
-        p.gulpT -= dt; const up = _v4.set(0, 1, 0).applyQuaternion(p.mesh.quaternion);
-        if (p.state === 'held' && p.level > 0 && up.y < 0.75 && p.gulpT <= 0) { const m = _v5.copy(headPosV).add(_v3.set(0, -0.07, 0)); if (m.distanceTo(p.mesh.position) < 0.17) { p.gulpT = 0.55; p.level = Math.max(0, p.level - 0.25); synth.play('gulp', 0.8, rnd(0.9, 1.1), m); game.ate = true; } }
-        p.milk.scale.y = Math.max(0.02, p.level); p.milk.position.y = -0.063 + 0.055 * p.level; p.milk.visible = p.level > 0.02;
-      }, onRespawnHook: true });
-  }
-  props.filter(p => p.name === 'Latte').forEach(p => { p.onRespawn = q => { q.level = 1; }; });
+  merenda.build();
   // ufficio: lettere, palla di vetro con neve, bastoncini di zucchero
   for (let k = 0; k < 5; k++) new Prop({ name: 'Lettera', mesh: new THREE.Mesh(envelopeGeo([0, 6, 2, 3, 1][k]), ENV_MAT), half: [0.0825, 0.003, 0.055], mass: 0.03, sound: 'paper', area: 'house', home: homeAt([-0.92, -0.77, -0.6, -0.45, -0.7][k], k === 4 ? 0.868 : 0.857, [-2.05, -2.15, -2.02, -2.16, -2.06][k], [0.2, -0.35, 0.1, 0.5, -0.1][k]) });
   for (let k = 0; k < 2; k++) new Prop({ name: 'Bastoncino', mesh: new THREE.Mesh(candyCaneGeo(0.22, 0.012), MAT.candy), half: [0.03, 0.11, 0.012], mass: 0.05, sound: 'plastic', area: 'house', home: homeAt(0.42 + k * 0.08, 0.86, -2.02, 1.57) });

@@ -31,6 +31,7 @@ Voci sintetiche italiane generate con [Kokoro 82M](https://github.com/thewh1teag
 ## Librerie
 - [three.js](https://threejs.org) r170 – licenza MIT
 - [cannon-es](https://github.com/pmndrs/cannon-es) 0.20 – licenza MIT
+- [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3 – licenza MIT
 
 - Modelli di mani e controller in `app/xr/`: [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) – licenza MIT
 

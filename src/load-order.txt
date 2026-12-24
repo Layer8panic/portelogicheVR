@@ -10,6 +10,7 @@ core/09-materials.js
 core/10-geometry.js
 core/10b-assets.js
 core/10c-lod.js
+core/10d-snellisci.js
 world/11-characters.js
 world/12-reindeer-sleigh.js
 world/13-outdoor.js
@@ -23,10 +24,13 @@ game/19-stations.js
 game/19b-lab.js
 game/19c-missioni.js
 game/20-team.js
+game/20b-lanterna.js
+game/20c-merenda.js
 game/21-cast.js
 game/21b-registro.js
 game/22-story.js
 game/23-input.js
 game/24-xr.js
 game/25-ambience.js
+game/26-offline.js
 game/99-main.js

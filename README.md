@@ -13,7 +13,7 @@ Esperienza **WebXR** per **Meta Quest 3 / 3S** (funziona anche su PC) che insegn
 La storia va avanti da sola: nessun pulsante "Avanti". Solo alla fine si sceglie se ricominciare o giocare nel Laboratorio.
 
 ### Il percorso
-1. **Ufficio di Babbo Natale**: la missione.
+1. **Ufficio di Babbo Natale**: la missione, e una lanterna per provare con le mani che cosa sono 1 e 0.
 2. **La fabbrica**: una catena di montaggio con sette macchine, dalla porta più semplice alla più difficile, unite dal nastro che gira intorno all'albero. Si gioca spalle al muro, con il Grande Albero sullo sfondo.
 
 | # | Porta | Macchina |
@@ -28,11 +28,11 @@ La storia va avanti da sola: nessun pulsante "Avanti". Solo alla fine si sceglie
 
    In ogni stazione si provano le combinazioni e la tabella di verità si riempie da sola sulla lavagna. Prima dell'ultima riga un elfo chiede di indovinare il risultato. Ogni macchina riparata riaccende un anello di luci dell'albero.
 3. **Sotto l'albero**: si accende la stella.
-4. **Salotto**: latte e biscotti.
+4. **Salotto**: pausa davanti al fuoco, con il carrellino dei dolci. Biscotti o latte: basta prenderli.
 5. **Cortile**: chi gioca mette il regalo nel sacco di Babbo Natale, poi la slitta parte sotto l'aurora boreale.
 6. **Laboratorio**: gioco libero con tutte e sette le porte, più le **missioni di Pino**: dieci situazioni in cui bisogna scegliere la porta giusta, con il banco che la prova da solo riga per riga.
 
-Dal pannello si può scrivere il nome di chi gioca, scaricare i **risultati** in un file per Excel e stampare l'**attestato**. I risultati restano solo nella pagina aperta: non vengono salvati né inviati.
+Dal pannello si può scrivere il nome di chi gioca, scaricare i **risultati** in un file per Excel e stampare l'**attestato**. I risultati restano solo nella pagina aperta: non vengono salvati né inviati. Con **Scarica per usarlo senza internet** il gioco (circa 60 MB) resta nel dispositivo e poi parte anche senza rete.
 
 ## Pubblicare su GitHub Pages
 1. *Settings → Pages* del repository.
@@ -49,7 +49,7 @@ python3 -m http.server 8000   # poi apri http://localhost:8000
 - **Texture** fino a 2048 px compresse in KTX2 (restano compresse anche in memoria), più una grana fine che si ripete ogni pochi centimetri: è quella che tiene i dettagli nitidi da vicino.
 - **Aurora boreale** fatta di grandi tende di luce, stelle nitide anche nel visore, neve che scende da 26 metri mossa dalla scheda grafica, tetto della fabbrica in vetro.
 - **Pelliccia a strati**, abeti con rami e aghi, volti modellati, occhi con cornea lucida.
-- **Versione per il visore**: le macchine e gli elfi lontani si disegnano in una o due chiamate, da vicino torna tutto il dettaglio.
+- **Versione per il visore**: le macchine e gli elfi lontani si disegnano in una o due chiamate, da vicino torna tutto il dettaglio. Al caricamento le forme più fitte vengono alleggerite, senza che si veda la differenza.
 - **Tre livelli**: *leggera* (Quest), *alta* e *ultra* (PC). Il gioco sceglie da solo e scende di livello se la fluidità cala. Si può forzare dal pannello o con `?q=visore`, `?q=alta`, `?q=ultra`.
 - **📷 Foto 8K** (PC): salva un'immagine da 7680 × 4320 pixel di quello che stai guardando.
 - **Nessun CDN**: tutto è nel repository, anche i modelli di mani e controller, quindi non serve raggiungere altri siti.
@@ -76,4 +76,4 @@ npm install && npm run build      # dopo aver cambiato qualcosa in src/
 Se si spostano muri o mobili bisogna rifare anche la luce: istruzioni in `tools/light/LEGGIMI.md`.
 
 ## Crediti
-Musiche natalizie tradizionali arrangiate per il gioco, effetti e texture liberi, voci generate con Kokoro: dettagli in [assets/CREDITS.md](assets/CREDITS.md). Librerie: three.js e cannon-es (MIT). Personaggi originali creati con il codice.
+Musiche natalizie tradizionali arrangiate per il gioco, effetti e texture liberi, voci generate con Kokoro: dettagli in [assets/CREDITS.md](assets/CREDITS.md). Librerie: three.js, cannon-es e meshoptimizer (MIT). Personaggi originali creati con il codice.
