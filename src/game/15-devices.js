@@ -14,7 +14,7 @@ const LETTERA = {}; const letteraMat = n => LETTERA[n] || (LETTERA[n] = new THRE
 const CUPOLA = latheS([[0.001, -0.025], [0.071, -0.025], [0.0725, 0.004], [0.067, 0.023], [0.05, 0.034], [0.026, 0.0395], [0.001, 0.041]], 40, 36);
 function inputLabel(parent, node, desc, x, y, z) { // etichetta sola: nome della cosa e il suo valore
   const a = new TextSprite('', { size: 0.05, w: 640, h: 112 }); a.sprite.position.set(x, y, z); parent.add(a.sprite);
-  return { a, update(v) { a.set(`${desc}: ${node.id} = ${v ? 1 : 0}`, v ? '#7dffa8' : '#ff9a8a'); } };
+  return { a, update(v) { a.set(node.vals ? `${desc}: ${node.vals[v ? 1 : 0]} (${v ? 1 : 0})` : `${desc}: ${node.id} = ${v ? 1 : 0}`, v ? '#7dffa8' : '#ff9a8a'); } };
 }
 class TextSprite {
   constructor(text, { size = 0.06, color = '#ffffff', bg = 'rgba(58,16,16,0.92)', w = 256, h = 128 } = {}) {

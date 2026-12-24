@@ -14,7 +14,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-const VERSION = '9.0.0';
+const VERSION = '9.1.0';
 
 const progress = u => { const b = document.querySelector("#progress i"), l = document.getElementById("loading"); if (b) b.style.width = u * 100 + "%"; if (l) l.textContent = `Preparo il Polo Nord… ${Math.round(u * 100)}%`; };
 /*__GIOCO__*/

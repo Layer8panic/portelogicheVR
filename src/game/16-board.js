@@ -54,14 +54,13 @@ class Board {
   footer(st) {
     if (st.stage === 'monta') return [st.q.bad ? 'Non è quella: provane un\'altra' : st.cfg.quadro.slots.length > 1 && st.names.length > 1 && st.cfg.quadro.tray.length > 2 ? 'Costruisci la porta giusta!' : st.cfg.quadro.slots.length > 1 ? 'Che cosa manca dopo la ' + st.cfg.quadro.slots[0] + '?' : st.cfg.quadro.tray.length > 1 ? 'Quale porta ci vuole?' : 'Infila la porta ' + st.cfg.gate + ' nella presa', B_RED];
     if (st.stage === 'fatto') return ['Fatto! Un altro anello acceso sull\'albero', B_GREEN];
-    if (st.stage === 'accendi') return [st.output.value === st.want ? 'Premi il pulsante rosso: RIAVVIA!' : st.cfg.goal, st.output.value === st.want ? B_RED : B_GREEN];
-    if (st.quiz === 'chiede') return ['Indovina: Y sarà 0 oppure 1?', B_GOLD];
+    if (st.stage === 'accendi') return [st.pronta ? 'Premi il pulsante rosso: RIAVVIA!' : st.cfg.goal, st.pronta ? B_RED : B_GREEN];
     if (st.stage === 'scoperto') return ['Tabella completa: ecco la regola!', B_GREEN];
     const left = (1 << st.names.length) - st.seen.size; return [left === (1 << st.names.length) ? 'Prova tutte le combinazioni' : left === 1 ? 'Ne manca una: provala!' : `Prova ancora: ne mancano ${left}`, B_RED];
   }
   update(st, dt, force) {
     this.animate(dt); const vals = st.names.map(n => st.inputs[n].value ? 1 : 0), y = st.output.value, F = this.footer(st), solved = stations.filter(s => s.solved).length;
-    const Q0 = st.q, two = Q0.S.length > 1, on = k => Q0.items[k] && !Q0.items[k].wrong ? Q0.items[k].gateType : null, inPlace = Q0.done; const key = [st.idx, vals.join(''), y, st.stage, st.quiz, st.seen.size, F[0], solved, on(0), on(1), inPlace].join('|'); if (key === this.key && !force) return; this.key = key;
+    const Q0 = st.q, two = Q0.S.length > 1, on = k => Q0.items[k] && !Q0.items[k].wrong ? Q0.items[k].gateType : null, inPlace = Q0.done; const key = [st.idx, vals.join(''), y, st.stage, st.seen.size, F[0], solved, on(0), on(1), inPlace].join('|'); if (key === this.key && !force) return; this.key = key;
     const g = this.g, W = this.W, H = this.H, C = st.cfg, gc = '#' + GATE_COL[C.gate].toString(16).padStart(6, '0'); g.drawImage(this.bg, 0, 0); g.textBaseline = 'middle';
     // intestazione: numero, nome, porta
     g.fillStyle = B_RED; roundRect(g, 66, 66, W - 132, 132, 30); g.fill(); g.fillStyle = gc; g.strokeStyle = '#fff'; g.lineWidth = 6; g.font = `900 84px ${ROUNDF}`; const nome = inPlace ? C.gate : '?'; if (!inPlace) g.fillStyle = B_SOFT; const bw = g.measureText(nome).width + 64; roundRect(g, 86, 82, bw, 100, 24); g.fill(); g.stroke();

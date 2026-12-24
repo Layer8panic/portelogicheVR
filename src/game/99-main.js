@@ -10,7 +10,7 @@ function init() {
   board = new Board(); buildTeam(); buildCharacters(); buildProps(); consegna.build(); palm.build(); lanterna.build();
   { const c = mkCanvas(1536, 640), tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; endPanel = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false })); endPanel.userData.c = c; endPanel.scale.set(15, 6.25, 1); endPanel.visible = false; endPanel.renderOrder = 9; scene.add(endPanel); }
   restartBtn = new FloatButton('RICOMINCIA', 0xff6a5a, () => startIntro()); labBtn = new FloatButton('LABORATORIO', 0x3a8aff, () => goLab()); labBtn.side = 0.17; restartBtn.side = -0.17;
-  quizL = new FloatButton('0', 0xff4030, () => quizL.onPick()); quizR = new FloatButton('1', 0x28d060, () => quizR.onPick()); [restartBtn, labBtn, quizL, quizR].forEach(b => b.hide());
+  [restartBtn, labBtn].forEach(b => b.hide());
   stations.forEach(s => s.reset()); tree.set(0, true); tree.star(0); progress(0.82);
   // luce precalcolata: prima la casa con il cortile, poi la fabbrica
   const recvHome = [...bakeStatic(houseGroup), ...bakeStatic(houseExt, null, 1.05, 26), ...bakeStatic(yardGroup, null, 1.05, 26), outdoor.userData.far]; lmApply('home', recvHome);
@@ -71,7 +71,7 @@ function mainFrame() {
   });
   safe('buttons', () => {
   const end = game.phase === 'end'; for (const b of [restartBtn, labBtn]) { if (end) { b.group.visible = true; b.follow(dt, headPosV); } else if (b.group.visible || b.wasVisible) b.hide(); }
-  for (const b of [quizL, quizR, lab.again]) if (b && b.group.visible) b.still(dt);
+  for (const b of [lab.again]) if (b && b.group.visible) b.still(dt);
   });
   safe('world', () => {
   if (game.area !== 'factory') {

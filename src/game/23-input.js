@@ -11,7 +11,6 @@ const raycaster = new THREE.Raycaster(); raycaster.camera = camera; const tmpMat
 const haloTex = canvasTex(128, 128, g => { g.strokeStyle = 'rgba(255,224,138,0.35)'; g.lineWidth = 18; g.beginPath(); g.arc(64, 64, 50, 0, TAU); g.stroke(); g.strokeStyle = '#ffe08a'; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 50, 0, TAU); g.stroke(); });
 function makeHalo() { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); s.renderOrder = 999; s.visible = false; s.raycast = () => {}; scene.add(s); return s; }
 const tipMarkMat = new THREE.MeshBasicMaterial({ color: 0xffe08a, toneMapped: false });
-const teleMarker = new THREE.Group(); { const r = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.2, 40), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.85, toneMapped: false, depthWrite: false })); r.rotation.x = -Math.PI / 2; teleMarker.add(r); teleMarker.visible = false; scene.add(teleMarker); }
 for (let i = 0; i < 2; i++) {
   const ctrl = renderer.xr.getController(i);
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(0, 0, 0), new V3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8 })); line.scale.z = 3; ctrl.add(line); ctrl.userData.line = line;
@@ -88,6 +87,7 @@ function resolvePlayer() {
   }
   if (px || pz) { rig.position.x += px; rig.position.z += pz; shiftHeld(v => { v.x += px; v.z += pz; }); }
 }
+// sullo schermo un clic sul pavimento sposta chi gioca; nel visore si cammina e basta
 const loco = { snapReady: true, vig: 0, fade: 0, pending: null };
 function teleportTo(x, z) { if (!validSpot(x, z, 0.15)) return; loco.fade = 0.001; loco.pending = { area: game.area, x, z, yaw: null }; synth.play('whoosh', 0.35, 1.3); }
 function updateLocomotion(dt) {
@@ -118,17 +118,16 @@ function updateLocomotion(dt) {
 }
 function rayAction(I) {
   const hit = rayFromController(controllers[I.i]); if (!hit) return; const t = findTarget(hit.object);
-  if (t === floorTarget) { I.aim = true; I.aimT = 0; return; }
+  if (t === floorTarget) return; // nel visore non ci si teletrasporta: si cammina
   if (t instanceof Prop) { if (t.grabbable() && t.onGrab(I, true)) { I.held = t; synth.play('whoosh', 0.45, 1, t.mesh.position); hapticPulse(I.i); } }
   else if (t && t.click) { t.click(); hapticPulse(I.i, 0.8, 60); }
 }
 function handleInteractor(I, dt) {
-  if (I.isHand && I.grab && I.wasGrab && !I.held && !I.aim && !I.acted && I.grabT < 0.25) { const t = handTarget(I); if (t && t.onGrab(I)) I.held = t; } // mano chiusa un attimo prima di arrivare: vale lo stesso
-  if (I.grab && !I.wasGrab && !I.held) { I.acted = false; const t = handTarget(I); if (t && t.onGrab(I)) { I.held = t; hapticPulse(I.i, 0.5, 30); } else if (I.isHand ? I.pinch : (I.trigger && !I.wasTrigger)) { rayAction(I); I.acted = !!I.held || !I.aim; } }
-  if (I.aim) { const hit = rayFromController(controllers[I.i]); I.aimValid = !!(hit && findTarget(hit.object) === floorTarget && validSpot(hit.point.x, hit.point.z, 0.15)); if (hit) I.aimPoint.copy(hit.point); I.aimT += dt; if (!I.grab) { if (I.aimValid && (I.aimT > 0.6 || !I.isHand)) teleportTo(I.aimPoint.x, I.aimPoint.z); I.aim = false; } }
+  if (I.isHand && I.grab && I.wasGrab && !I.held && !I.acted && I.grabT < 0.25) { const t = handTarget(I); if (t && t.onGrab(I)) I.held = t; } // mano chiusa un attimo prima di arrivare: vale lo stesso
+  if (I.grab && !I.wasGrab && !I.held) { I.acted = false; const t = handTarget(I); if (t && t.onGrab(I)) { I.held = t; hapticPulse(I.i, 0.5, 30); } else if (I.isHand ? I.pinch : (I.trigger && !I.wasTrigger)) { rayAction(I); I.acted = true; } }
   if (!I.grab && I.held) { I.held.onRelease(I); I.held = null; }
   if (I.held && I.held.onHold) I.held.onHold(I, dt);
-  const h = I.halo; if (I.active && !I.held && !I.aim) { const t = handTarget(I), b = !t && I.isHand ? nearButton(I) : null; if (t) { t.grabCenter(h.position); h.scale.setScalar(t.haloSize()); h.visible = true; } else if (b) { h.position.copy(b.getCenter()); h.scale.setScalar(b.radius * 2.9); h.visible = true; } else h.visible = false; } else h.visible = false;
+  const h = I.halo; if (I.active && !I.held) { const t = handTarget(I), b = !t && I.isHand ? nearButton(I) : null; if (t) { t.grabCenter(h.position); h.scale.setScalar(t.haloSize()); h.visible = true; } else if (b) { h.position.copy(b.getCenter()); h.scale.setScalar(b.radius * 2.9); h.visible = true; } else h.visible = false; } else h.visible = false;
 }
 // senza vibrazione serve un segno: il pulsante sotto il dito si cerchia prima di premerlo
 function nearButton(I) { const p = I.touch[1].pos; let best = null, bd = 0.13; for (const t of pokeables) { if (t.wasInside || t.skip === I.i) continue; const d = p.distanceTo(t.getCenter()); if (d > bd) continue; if (!t.obj) t.obj = rayTargets.find(o => o.userData.target === t) || true; if (t.obj !== true && !isVisibleChain(t.obj)) continue; bd = d; best = t; } return best; }
@@ -147,18 +146,15 @@ function processTouch(touches) {
   if (globeSpin.mesh && game.area !== 'factory') for (const p of touches) { const d = p.pos.distanceTo(globeSpin.center); if (d < 0.34 && d > 0.25) { globeSpin.w += (p.vel.x * Math.cos(0) - p.vel.z * 0) * 0.8; } }
 }
 function updateRays() {
-  let aimShown = false;
   controllers.forEach((ctrl, i) => {
     const I = inters[i], dot = ctrl.userData.dot, line = ctrl.userData.line, src = ctrl.userData.inputSource;
     if (!renderer.xr.isPresenting || !src || I.held) { dot.visible = false; line.visible = false; return; }
     const hit = rayFromController(ctrl), t = hit && findTarget(hit.object), isFloor = t === floorTarget;
-    if (I.aim) { line.visible = true; line.material.color.setHex(I.aimValid ? 0xffe08a : 0xff6a5a); line.scale.z = hit ? hit.distance : 3; dot.visible = false; if (I.aimValid && (I.aimT > 0.25 || !I.isHand)) { teleMarker.position.set(I.aimPoint.x, I.aimPoint.y + 0.01, I.aimPoint.z); aimShown = true; } return; }
     line.material.color.setHex(0xffe08a); const showHand = src.hand && hit && !isFloor && hit.distance > 0.35; line.visible = src.hand ? !!showHand : true;
     if (hit && (!src.hand || showHand)) { line.scale.z = hit.distance; dot.position.copy(hit.point); dot.visible = !isFloor; } else { line.scale.z = 3; dot.visible = false; }
   });
-  teleMarker.visible = aimShown;
 }
-// pulsanti sospesi: previsione 0/1 nelle stazioni, RICOMINCIA e LABORATORIO alla fine
+// pulsanti sospesi: RICOMINCIA e LABORATORIO alla fine
 class FloatButton {
   constructor(text, color, onPress) {
     this.group = new THREE.Group(); this.group.userData.dynamic = true; scene.add(this.group); this.onPress = onPress; this.cool = 0;
@@ -200,7 +196,7 @@ const palm = { grp: null, k: 0, side: -1, t: 0, btns: [],
     const I = inters[this.side], G = this.grp; if (I.active) { _v1.copy(headPosV).sub(I.pos).normalize(); _v2.copy(I.pos).addScaledVector(_v1, 0.075); _v2.y -= 0.015; if (this.k < 0.25) G.position.copy(_v2); else G.position.lerp(_v2, 1 - Math.exp(-dt * 9)); G.lookAt(headPosV); } G.scale.setScalar(Math.max(0.01, smooth(this.k))); this.used = this.used || this.k > 0.9;
   }
 };
-let restartBtn = null, labBtn = null; // quizL e quizR stanno nella regia
+let restartBtn = null, labBtn = null;
 FloatButton.prototype.still = function (dt) { this.shownT += dt; this.cool = Math.max(0, this.cool - dt); this.capMat.emissiveIntensity = 0.32 + 0.16 * Math.sin(performance.now() / 250); };
 FloatButton.prototype.hide = function () { this.group.visible = false; this.wasVisible = false; this.shownT = 0; };
 
@@ -252,7 +248,7 @@ document.getElementById('tidyBtn').addEventListener('click', () => { synth.init(
 document.getElementById('audioBtn').addEventListener('click', e => { synth.init(); e.target.textContent = synth.toggle() ? '🔊 Audio' : '🔇 Muto' });
 document.getElementById('musicBtn').addEventListener('click', e => { synth.init(); settings.music = !settings.music; e.target.textContent = settings.music ? '🎵 Musica: sì' : '🎵 Musica: no' });
 document.getElementById('voiceBtn').addEventListener('click', e => { settings.voices = { voce: 'blip', blip: 'off', off: 'voce' }[settings.voices]; voice.stop(); e.target.textContent = '🗣 Voci: ' + { voce: 'sì', blip: 'suoni', off: 'mute' }[settings.voices]; });
-document.getElementById('moveBtn').addEventListener('click', e => { settings.smoothMove = !settings.smoothMove; e.target.textContent = settings.smoothMove ? '🚶 Fluido: sì' : '🚶 Solo teletrasporto'; });
+document.getElementById('moveBtn').addEventListener('click', e => { settings.smoothMove = !settings.smoothMove; e.target.textContent = settings.smoothMove ? '🚶 Cammina: sì' : '🚶 Cammina: no'; });
 document.getElementById('photoBtn').addEventListener('click', e => { const b = e.target, t = b.textContent; b.textContent = '📷 Scatto…'; setTimeout(() => { const c = photo8K(); c.toBlob(x => { const a = document.createElement('a'); a.href = URL.createObjectURL(x); a.download = 'porte-logiche-8k.jpg'; a.click(); b.textContent = t; }, 'image/jpeg', 0.93); }, 60); });
 document.getElementById('qualBtn').addEventListener('click', e => { const o = ['auto', 'visore', 'alta', 'ultra'], k = o[(o.indexOf(quality.auto ? 'auto' : quality.name) + 1) % 4]; setQuality(k === 'auto' ? 'alta' : k, k === 'auto'); e.target.textContent = '✨ Grafica: ' + (k === 'visore' ? 'leggera' : k); });
 document.getElementById('toggleUi').addEventListener('click', () => { const u = document.getElementById('ui'); u.style.display = u.style.display === 'none' ? '' : 'none'; });

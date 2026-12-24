@@ -10,7 +10,7 @@
 <body>
 <div id="ui">
   <h1>🎄 La Fabbrica di Babbo Natale</h1>
-  <h2>È la Vigilia, e un fulmine ha spento la fabbrica dei giocattoli. Le sette macchine hanno perso le loro porte logiche, e gli elfi non sanno come farle ripartire. Rimettile al loro posto, capisci come ragionano e premi RIAVVIA!</h2>
+  <h2>È la Vigilia, e un fulmine ha spento la fabbrica dei giocattoli. Le sette macchine hanno perso le loro porte logiche, e gli elfi ti chiedono una mano. Impara come ragionano le porte logiche, rimettile al loro posto e premi RIAVVIA!</h2>
   <button id="vrBtn" class="big" disabled>Caricamento…</button>
   <p id="nota" style="display:none">Qui non c'è un visore, ma si gioca lo stesso, sullo schermo. Con un Meta Quest apri questa pagina nel suo browser.</p>
   <div class="row"><button id="pcBtn">🖥 Gioca sullo schermo, senza visore</button></div>
@@ -18,7 +18,7 @@
   <ul>
     <li><b>A ogni macchina:</b> infila la porta logica nella presa dorata, prova tutte le combinazioni, poi premi il pulsante rosso.</li>
     <li><b>Mani:</b> chiudi la mano (o fai pinza) per afferrare blocchi, leve, ruote, chiavi e pacchi. I pulsanti si premono con le dita. Gira un palmo verso il viso: con l'altra mano puoi saltare o ripetere una battuta, oppure tornare al tuo posto.</li>
-    <li><b>Da lontano:</b> punta e fai pinza (o grilletto) per premere o attirare un oggetto; punta il pavimento per teletrasportarti.</li>
+    <li><b>Da lontano:</b> punta e fai pinza (o grilletto) per premere o attirare un oggetto.</li>
     <li><b>Controller:</b> joystick sinistro cammina, destro gira a scatti, <b>A</b> salta la battuta.</li>
     <li><b>Schermo:</b> clicca o tocca comandi e blocchi, trascina leve e pacchi, trascina il vuoto per guardarti intorno. <kbd>A</kbd> e <kbd>B</kbd> cambiano gli ingressi, <kbd>Invio</kbd> salta la battuta, le frecce camminano.</li>
   </ul>
@@ -52,6 +52,6 @@
   window.addEventListener('error', e => { const el = document.getElementById('err'); if (el) el.textContent += '⚠ ' + (e.message || e) + '\n'; });
   window.addEventListener('unhandledrejection', e => { const el = document.getElementById('err'); if (el) el.textContent += '⚠ ' + (e.reason && e.reason.message || e.reason) + '\n'; });
 </script>
-<script type="module" src="app/app.js?v=9.0.0"></script>
+<script type="module" src="app/app.js?v=9.1.0"></script>
 </body>
 </html>

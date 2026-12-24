@@ -14,7 +14,7 @@ def spoken(t):
 for who, text in json.load(open(sys.argv[1])):
     key = hashlib.md5(f'{who}|{text}'.encode()).hexdigest()[:10]; f = f'{out}/{key}.mp3'; santa = who == 'S'; p = 0.86 if santa else 1.13 + (int(who) % 4) * .05
     if not os.path.exists(f):
-        a, sr = k.create(spoken(text), voice='im_nicola' if santa else 'if_sara', speed=(.98 if santa else 1.06) / p, lang='it'); a = a / (np.abs(a).max() + 1e-6) * .9; sf.write('/tmp/v.wav', a, sr)
+        a, sr = k.create(spoken(text), voice='im_nicola' if santa else 'if_sara', speed=(.88 if santa else .87) / p, lang='it'); a = a / (np.abs(a).max() + 1e-6) * .9; sf.write('/tmp/v.wav', a, sr)
         fx = f'asetrate={int(sr * p)},aresample=44100,' + ('bass=g=4:f=130,aecho=0.8:0.5:28:0.10' if santa else 'highpass=f=140,treble=g=2:f=5000') + ',silenceremove=start_periods=1:start_threshold=-45dB,loudnorm=I=-17:TP=-1.5'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/v.wav', '-af', fx, '-ar', '44100', '-ac', '1', '-b:a', '64k', f], check=True)
     d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout); idx[f'{who}|{text}'] = [key, round(d, 2)]

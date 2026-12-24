@@ -5,10 +5,10 @@
    giocatore decide solo con le mani, e alla fine sceglie se ricominciare o
    giocare nel Laboratorio.
    ========================================================= */
-const game = { phase: 'intro', area: 'house', stIdx: -1, queue: [], cur: null, curT: 0, ate: false, onDone: null, endShown: false, guess: 0, asked: 0 };
+const game = { phase: 'intro', area: 'house', stIdx: -1, queue: [], cur: null, curT: 0, ate: false, onDone: null, endShown: false };
 const whoChar = w => w === 'S' ? santa : elves[w];
 const later = (sec, fn) => tween(sec, () => {}, fn); // come setTimeout, ma sul tempo del gioco: si ferma se il visore va in pausa
-function sayLine(ch, text, anim) { const rec = voice.has(ch, text), dur = rec ? rec[1] + 0.55 : clamp(1.8 + text.length * 0.062, 3, 11); elves.concat(santa).forEach(c => { if (c !== ch && c.talking > 0) c.hush(); }); ch.root.visible = true; game.last = [ch, text]; ch.say(text, dur); if (anim) ch.setMode(anim, Math.min(dur, 3.2)); return dur; }
+function sayLine(ch, text, anim) { const rec = voice.has(ch, text), dur = rec ? rec[1] + 0.9 : clamp(2.2 + text.length * 0.07, 3.4, 14); elves.concat(santa).forEach(c => { if (c !== ch && c.talking > 0) c.hush(); }); ch.root.visible = true; game.last = [ch, text]; ch.say(text, dur); if (anim) ch.setMode(anim, Math.min(dur, 3.2)); return dur; }
 function runSeq(items, onDone) { if (game.cur && game.cur.ch) game.cur.ch.hush(); game.queue = items.slice(); game.cur = null; game.curT = 0; game.onDone = onDone || null; nextItem(); }
 function nextItem() {
   if (game.cur && game.cur.ch) game.cur.ch.hush();
@@ -20,8 +20,8 @@ function nextItem() {
 }
 function updateSeq(dt) {
   if (!game.cur) return; const it = game.cur; it.t += dt;
-  if (it.until) { if (it.hint && it.t > (it.nextHint || 16)) { it.nextHint = it.t + 22; it.hint(); } if (it.until() || (it.max && it.t > it.max)) nextItem(); return; }
-  game.curT -= dt; if (game.curT <= 0) nextItem();
+  if (it.until) { if (speaking()) it.t -= dt; else if (it.hint && it.t > (it.nextHint || 16)) { it.nextHint = it.t + 22; it.hint(); } if (it.until() || (it.max && it.t > it.max && !speaking())) nextItem(); return; }
+  game.curT -= dt; if (it.ch && voice.busy(it.ch)) game.curT = Math.max(game.curT, 0.8); if (game.curT <= 0) nextItem();
 }
 function repeatLine() { if (game.phase === 'play' && game.stIdx >= 0 && !game.cur && (stations[game.stIdx].ready || stations[game.stIdx].stage === 'monta')) { const st = stations[game.stIdx], S = SCRIPT.stations[st.idx]; if (st.stage === 'accendi') sayLine(elves[st.idx], S.goal); else runSeq(st.stage === 'monta' ? S.intro.slice(1) : S.montata, null); return; } const L = game.last; if (!L || !L[0].root.visible) return; const d = sayLine(L[0], L[1]); if (Array.isArray(game.cur)) game.curT = d; }
 // di nuovo davanti alla macchina, dritto e all'altezza giusta (al posto delle levette)
@@ -60,20 +60,21 @@ function setArea(a) {
 const AREA_LOOK = { house: { key: 0xffe0b8, ki: 0.55, dir: [0.2, 1, 0.25], pos: [0, 2.5, 0.2], exp: 1.75 }, factory: { key: 0xffe8cc, ki: 0.7, dir: [0.12, 1, 0.1], pos: [0, 6, -36], exp: 1.3 }, yard: { key: 0xa8c0ff, ki: 1.5, rt: 1.9, dir: [0.42, 0.62, 0.6], pos: [60, 80, 100], exp: 1.35 } };
 function relight() { const a = game.area; headPos(_v6); if (a === 'yard' && _v6.lengthSq() < 1) _v6.set(-4, 1.6, 8); assignLights(a === 'factory' ? factoryLights : a === 'yard' ? yardLights : houseLights, a === 'house' ? null : _v6); }
 const poseLook = (x, z, tx, tz) => ({ x, z, yaw: Math.atan2(-(tx - x), -(tz - z)) });
-function placeElf(k, p, yaw) { const e = elves[k]; e.setFar(false); lodT = 0; e.root.visible = true; if (e.root.parent !== scene) scene.attach(e.root); e.placeAt(p.x, p.z, yaw); e.mode = 'idle'; e.holdMode = null; e.seat = null; e.hush(); return e; }
+function placeElf(k, p, yaw) { const e = elves[k]; e.setFar(false); lodT = 0; e.root.visible = true; if (e.root.parent !== scene) scene.attach(e.root); e.placeAt(p.x, p.z, yaw); e.mode = 'idle'; e.holdMode = null; e.seat = null; e.hush(); e.bubble.off = 0; return e; }
 function placeSanta(x, z, yaw) { santa.root.visible = true; if (santa.root.parent !== scene) scene.attach(santa.root); santa.placeAt(x, z, yaw); santa.mode = 'idle'; santa.holdMode = null; santa.seat = null; santa.hush(); }
 // siede un personaggio su un divano o una poltrona: h = altezza del cuscino
 function sitDown(c, h) { c.seat = c.root; c.root.position.y = h - c.hipY * 0.58 + (c.kind === 'santa' ? 0.13 : 0.06); c.mode = 'sit'; }
 const faceTo = (x, z, P) => Math.atan2(P.x - x, P.z - z);
 function placeStationCast(st) {
   // negli altri reparti: chi è già ripartito lavora, chi è ancora fermo aspetta sconsolato
-  const P = st.pose(); stations.forEach((s, k) => { const p = s.L(s.elfLocal.x, 0, s.elfLocal.z), e = placeElf(k, p, s === st ? faceTo(p.x, p.z, P) : s.yaw + Math.PI * 0.75); if (s !== st) e.mode = e.holdMode = s.solved ? 'work' : 'sad'; });
-  st.compLocal.forEach((c, j) => { const p = st.L(c.x, 0, c.z); placeElf(7 + j, p, faceTo(p.x, p.z, P)); }); santa.root.visible = false;
+  // nel visore stanno tutti accanto alla lavagna, lontani dalle mani di chi gioca; sullo schermo a destra, dove si vedono
+  const P = st.pose(), vr = renderer.xr.isPresenting || settings.comeVR, G1 = vr ? st.elfVR : st.elfLocal; stations.forEach((s, k) => { const q = s === st ? G1 : s.elfLocal, p = s.L(q.x, 0, q.z), e = placeElf(k, p, s === st ? faceTo(p.x, p.z, P) : s.yaw + Math.PI * 0.75); if (s === st && vr) e.bubble.off = -0.33; else if (s !== st) e.mode = e.holdMode = s.solved ? 'work' : 'sad'; });
+  (vr ? st.compVR : st.compLocal).forEach((c, j) => { const p = st.L(c.x, 0, c.z); const e = placeElf(7 + j, p, faceTo(p.x, p.z, P)); if (vr) e.bubble.off = -0.33; }); santa.root.visible = false;
 }
 function setProgress(n) { stations.forEach((s, k) => { s.reset(); if (k < n) s.setSolved(); }); tree.set(n, true); tree.star(0); LINE.fill(n); }
-function hideButtons() { lanterna.off(); [restartBtn, labBtn, lab.again].forEach(b => b && b.hide()); quizButtons(false); if (mis.on) mis.stop(); else if (mis.btn) mis.btn.hide(); }
+function hideButtons() { lanterna.off(); [restartBtn, labBtn, lab.again].forEach(b => b && b.hide()); if (mis.on) mis.stop(); else if (mis.btn) mis.btn.hide(); }
 function startIntro() {
-  registro.apri(); lanterna.off();  consegna.off(); dono.hide(); dono.color = 0; dono.sym = 0;   hideAllBubbles(); hideButtons(); setProgress(0); team.reset(); Object.assign(game, { ate: false, endShown: false, guess: 0, asked: 0, phase: 'intro', stIdx: -1 }); endPanel.visible = false; magicDoor.target = 0.3;
+  registro.apri(); lanterna.off();  consegna.off(); dono.hide(); dono.color = 0; dono.sym = 0; dono.marco = 0;   hideAllBubbles(); hideButtons(); setProgress(0); team.reset(); Object.assign(game, { ate: false, endShown: false, phase: 'intro', stIdx: -1 }); endPanel.visible = false; magicDoor.target = 0.3;
   music.play('ufficio', 0.5); const P = poseLook(0.5, 0.35, -0.35, -2.6);
   travel('house', P.x, P.z, P.yaw, () => {
     placeSanta(0, -3.2, 0); elves.forEach(e => { e.root.visible = false; });
@@ -82,7 +83,7 @@ function startIntro() {
   });
 }
 function goStation(i) {
-  const st = stations[i]; game.phase = 'travel'; game.stIdx = i; hideAllBubbles(); hideButtons(); st.reset(); st.aiuti = 0; st.previsione = ''; dono.hide(); registro.dentro(i); const P = st.pose();
+  const st = stations[i]; game.phase = 'travel'; game.stIdx = i; hideAllBubbles(); hideButtons(); st.reset(); st.aiuti = 0; dono.hide(); registro.dentro(i); const P = st.pose();
   travel('factory', P.x, P.z, P.yaw, () => {
     game.phase = 'play'; st.stage = 'monta'; st.ready = false; placeStationCast(st); board.group.visible = true; board.group.scale.setScalar(1); board.place(st); board.update(st, 0, true); dono.enter(st); music.reparto(i);
     // prima si monta la porta logica nel quadro; la tabella comincia a riempirsi quando l'elfo ha spiegato A, B e Y
@@ -91,16 +92,16 @@ function goStation(i) {
 }
 /* ---------- il quadro parla: porta giusta, porta sbagliata, a metà strada, riavvio ---------- */
 function quadroMontato(st) {
-  const S = SCRIPT.stations[st.idx], e = elves[st.idx]; board.bump(); st.idleT = 0; intona('giusto', 0.6); synth.play('relay', 0.9, 0.9, st.L(0, 1, -0.7)); sparkBurst(st.L(0, 1.05, -0.62), 16, GATE_COL[st.cfg.gate]); [7, 8].forEach((k, j) => later(j * 0.2, () => { if (game.phase === 'play') elves[k].setMode('cheer', 1.6); }));
+  const S = SCRIPT.stations[st.idx], e = elves[st.idx]; board.bump(); st.idleT = 0; Object.values(S.rows).forEach(t => voice.load(e, t)); intona('giusto', 0.6); synth.play('relay', 0.9, 0.9, st.L(0, 1, -0.7)); sparkBurst(st.L(0, 1.05, -0.62), 16, GATE_COL[st.cfg.gate]); [7, 8].forEach((k, j) => later(j * 0.2, () => { if (game.phase === 'play') elves[k].setMode('cheer', 1.6); }));
   runSeq([{ wait: 0.75 }, ...S.montata], () => { st.stage = 'scopri'; st.ready = true; st.stillT = 0; st.idleT = 0; st.lastBits = ''; });
 }
 function quadroSbagliato(st, p, k, n) { const S = SCRIPT.stations[st.idx], one = p.gateType === 'NOT', t = one && n > 1 ? SCRIPT.sbagliata.due : !one && n === 1 ? SCRIPT.sbagliata.uno : (S.sbagliata && S.sbagliata[p.gateType]) || S.monta; st.idleT = 0; st.errori = (st.errori || 0) + 1; runSeq([[st.idx, t]], null); }
 function quadroMeta(st) { const S = SCRIPT.stations[st.idx]; st.idleT = 0; if (S.meta) runSeq([[st.idx, S.meta, 'cheer']], null); }
-function quadroRiavvia(st) { if (st.output.value === st.want) { riavvio(st); return; } synth.play('tossisce', 1, 1, st.L(0, 0.95, -0.44)); st.idleT = 0; runSeq([[st.idx, SCRIPT.nonAncora]], null); }
+function quadroRiavvia(st) { if (st.pronta) { riavvio(st); return; } const altro = SCRIPT.stations[st.idx].altro; synth.play('tossisce', 1, 1, st.L(0, 0.95, -0.44)); st.idleT = 0; runSeq([[st.idx, altro && st.output.value === st.want ? altro : SCRIPT.nonAncora]], null); }
 /* Il riavvio. Un attimo di buio, il motore che prende giri, le luci che si riaccendono una dopo
    l'altra; poi il reparto riparte tutto insieme, e con lui la musica. */
 function riavvio(st) {
-  st.stage = 'fatto'; game.phase = 'win'; quizButtons(false); hideAllBubbles(); runSeq([], null); const at = p => st.L(p[0], p[1], p[2]);
+  st.stage = 'fatto'; game.phase = 'win'; hideAllBubbles(); runSeq([], null); const at = p => st.L(p[0], p[1], p[2]);
   buio.b = 0.62; synth.play('spegni', 0.8, 1.1, at([0, 1, -1.4])); hapticPulse(0, 0.7, 90); hapticPulse(1, 0.7, 90);
   later(0.6, () => { buio.b = 0; synth.play('avvio', 0.95, 1, at([0, 1, -1.5])); });
   [[-0.62, 0.95, -1.15], [0.62, 0.95, -1.15], [-0.42, 1.35, -1.55], [0.42, 1.35, -1.55], [0, 1.8, -1.7]].forEach((p, k) => later(0.85 + k * 0.24, () => { st.pre = 0.14 * (k + 1); synth.play('relay', 1, 0.85 + k * 0.1, at(p)); sparkBurst(at(p), 9, [0xffe08a, 0xffb050, 0xffe08a, 0xff9a70, 0xffffff][k]); hapticPulse(k % 2, 0.25 + 0.1 * k, 40); }));
@@ -112,21 +113,16 @@ function playStation(st, dt) {
   if (st.stage === 'scopri') {
     if (st.stillT > 0.55 && !st.seen.has(bits)) {
       const say = [st.idx, S.rows[bits]]; st.seen.add(bits); board.bump(); intona('riga' + Math.min(4, st.seen.size + 4 - st.rows.length), 0.95, board.group.position); const left = st.rows.length - st.seen.size; st.idleT = 0;
-      if (st.quiz === 'chiede') { st.quiz = 'saltato'; game.asked--; quizButtons(false); }
-      if (left === 1 && st.rows.length > 2 && !st.quiz) { st.quiz = 'chiede'; const r = st.rows.find(q => !st.seen.has(q.key)); game.asked++; runSeq([say, ...SCRIPT.ask], null); quizButtons(true, st, r); }
-      else if (left > 0) { if (game.cur && st.aiuto) game.queue.push(say); else runSeq([say], null); } st.aiuto = false; // il commento a quello che è appena successo
-      if (left === 0) { st.stage = 'scoperto'; runSeq([say, ...S.found], () => { st.stage = 'accendi'; st.quickT = 0; st.idleT = 0; st.q.turn(true); runSeq([[st.idx, S.goal]], null); }); }
+      // chi sta parlando finisce la frase, poi arriva il commento a quello che è appena successo
+      const parla = Array.isArray(game.cur) && game.cur.ch.talking > 0; if (left > 0) { if (parla) game.queue = st.aiuto ? [...game.queue, say] : [say]; else runSeq([say], null); } st.aiuto = false;
+      if (left === 0) { st.stage = 'scoperto'; const poi = () => { st.stage = 'accendi'; st.quickT = 0; st.idleT = 0; st.q.turn(true); runSeq([[st.idx, S.goal]], null); }; if (parla) { game.queue = [say, ...S.found]; game.onDone = poi; } else runSeq([say, ...S.found], poi); }
     }
   }
   // se il giocatore resta fermo: prima un consiglio, poi l'elfo dà una mano
   if (st.idleT > 14 && !speaking() && !game.cur) { st.idleT = 0; st.hints++; st.aiuti++; if (st.hints <= 2) { sayLine(e, st.stage === 'accendi' ? S.goal : S.hint); } else { st.hints = 1; st.aiuto = true; runSeq([[st.idx, SCRIPT.rescue, 'wave']], null); const r = st.stage === 'accendi' ? st.goalRow() : st.rows.find(q => !st.seen.has(q.key)); if (r) { st.set(r.key); sparkBurst(st.L(0, 1.1, -0.6), 14); if (st.stage === 'accendi') later(2.2, () => { if (st.stage === 'accendi' && game.stIdx === st.idx) quadroRiavvia(st); }); } } }
 }
-let quizL = null, quizR = null;
-function quizButtons(on, st, row) {
-  if (!quizL) return; [quizL, quizR].forEach((b, k) => { if (!on) { b.hide(); return; } b.group.visible = true; b.shownT = 0; b.fixed = true; st.frame.localToWorld(b.group.position.set((k ? 1 : -1) * 0.13, 1.3, -0.44)); b.group.rotation.set(0, st.yaw, 0); b.onPick = () => { if (st.quiz !== 'chiede') return; const ok = +row.y === k; st.quiz = st.previsione = ok ? 'giusto' : 'sbagliato'; if (ok) { game.guess++; intona('giusto', 0.65); sparkBurst(b.group.position.clone(), 16); } else intona('riprova', 0.65); quizButtons(false); const L = ok ? SCRIPT.right : SCRIPT.wrong; runSeq([[7, L[st.idx % L.length], ok ? 'cheer' : undefined]], null); }; });
-}
 function stationSolved(st) {
-  st.solved = true; st.stage = 'fatto'; game.phase = 'win'; registro.fatta(st); quizButtons(false); board.bump(); music.piena(); fanfara(0.95); synth.play('cheer', 1.15, 1, st.L(1.4, 1, -0.7)); synth.play('vapore', 0.95, 1, st.L(0.4, 1.7, -1.8)); if (st.onSolve) st.onSolve(); LINE.puff(st.idx, headPosV);
+  st.solved = true; st.stage = 'fatto'; game.phase = 'win'; registro.fatta(st); board.bump(); music.piena(); fanfara(0.95); synth.play('cheer', 1.15, 1, st.L(1.4, 1, -0.7)); synth.play('vapore', 0.95, 1, st.L(0.4, 1.7, -1.8)); if (st.onSolve) st.onSolve(); LINE.puff(st.idx, headPosV);
   stations.forEach((s, k) => { if (s !== st && s.solved) later(rnd(0.1, 0.7), () => { if (game.phase === 'win') elves[k].setMode('cheer', 2.6); }); });
   for (let k = 0; k < 40; k++) bursts.spawn(st.L(rnd(-0.6, 0.6), 1.5, -1.3), new V3(rnd(-1.2, 1.2), rnd(1.4, 3), rnd(-1.2, 1.2)), [0xff4d5a, 0xffd34d, 0x2ecc71, 0x3a8aff, 0xffffff][k % 5], 2.2, 0.045, 2.2);
   // una scia di luce parte dalla macchina e riaccende il suo anello
@@ -175,7 +171,7 @@ function teacherGo(key) {
   const i = +key.slice(1); setProgress(i); goStation(i);
 }
 let endPanel = null;
-function drawEnd() { const c = endPanel.userData.c, g = c.getContext('2d'), w = c.width, h = c.height; g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff9a30'; g.shadowBlur = 30; g.fillStyle = '#ffe08a'; g.font = `900 150px ${ROUNDF}`; g.fillText('Buon Natale!', w / 2, h * 0.3); g.shadowBlur = 12; g.shadowColor = '#000'; g.fillStyle = '#fff'; g.font = `700 62px ${ROUNDF}`; { const nm = registro.cur && registro.cur.nome, t = nm ? `${nm}, sei un Mago delle Porte Logiche` : 'Sei un Mago delle Porte Logiche'; let f = 62; while (g.measureText(t).width > w - 120 && f > 30) { f -= 2; g.font = `700 ${f}px ${ROUNDF}`; } g.fillText(t, w / 2, h * 0.56); } if (game.asked) { g.fillStyle = '#ffd98a'; g.font = `700 50px ${ROUNDF}`; g.fillText(`Previsioni indovinate: ${game.guess} su ${game.asked}`, w / 2, h * 0.76); } endPanel.material.map.needsUpdate = true; }
+function drawEnd() { const c = endPanel.userData.c, g = c.getContext('2d'), w = c.width, h = c.height; g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff9a30'; g.shadowBlur = 30; g.fillStyle = '#ffe08a'; g.font = `900 150px ${ROUNDF}`; g.fillText('Buon Natale!', w / 2, h * 0.3); g.shadowBlur = 12; g.shadowColor = '#000'; g.fillStyle = '#fff'; g.font = `700 62px ${ROUNDF}`; { const nm = registro.cur && registro.cur.nome, t = nm ? `${nm}, sei un Mago delle Porte Logiche` : 'Sei un Mago delle Porte Logiche'; let f = 62; while (g.measureText(t).width > w - 120 && f > 30) { f -= 2; g.font = `700 ${f}px ${ROUNDF}`; } g.fillText(t, w / 2, h * 0.56); } endPanel.material.map.needsUpdate = true; }
 // piccole animazioni a tempo, aggiornate dal ciclo principale (funzionano anche dentro il visore)
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }

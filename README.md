@@ -22,11 +22,11 @@ La storia va avanti da sola: nessun pulsante "Avanti". Solo alla fine si sceglie
 | 2 | AND | L'officina: con legno e vernice il ceppo diventa un giocattolo | la AND |
 | 3 | OR | Il trenino: per partire basta un motore | si sceglie tra AND e OR |
 | 4 | NAND | La macchina dei dolci: si ferma solo con i due sacchi pieni | una NOT dopo la AND |
-| 5 | NOR | La polvere di stelle: si accende solo al buio, con le due lampade spente | una NOT dopo la OR |
+| 5 | NOR | La nanna dei giocattoli: il cavallino si addormenta solo se non c'è né luce né musica | una NOT dopo la OR |
 | 6 | XOR | L'incarto: un nastro solo, rosso o verde | la XOR al posto della OR |
-| 7 | XNOR | L'etichetta: stesso simbolo della letterina | si costruisce da soli: XOR e poi NOT |
+| 7 | XNOR | L'etichetta: il nome deve essere uguale a quello sulla letterina (Giulia o Marco) | si costruisce da soli: XOR e poi NOT |
 
-   Ogni stazione ha tre tempi. **Monta**: si prende il blocco dal vassoio e si infila nella presa dorata del quadro; se è quello sbagliato l'elfo spiega perché. **Scopri**: si provano le combinazioni, i fili si accendono e la tabella di verità si riempie da sola sulla lavagna; prima dell'ultima riga un elfo chiede di indovinare il risultato. **Riavvia**: con gli ingressi giusti si preme il pulsante rosso, il reparto riparte e si riaccende un anello dell'albero.
+   Ogni stazione ha tre tempi. **Monta**: si prende il blocco dal vassoio e si infila nella presa dorata del quadro; se è quello sbagliato l'elfo spiega perché. **Scopri**: si provano le combinazioni, i fili si accendono e la tabella di verità si riempie da sola sulla lavagna. **Riavvia**: con gli ingressi giusti si preme il pulsante rosso, il reparto riparte e si riaccende un anello dell'albero.
 
    Man mano la fabbrica torna viva: il nastro che gira intorno all'albero porta giocattoli sempre diversi da un reparto all'altro, gli elfi che erano fermi si rimettono al lavoro, il trenino sospeso riparte e la musica di ogni reparto passa da un carillon all'orchestra intera.
 3. **Sotto l'albero**: si accende la stella.
