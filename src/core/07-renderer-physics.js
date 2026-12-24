@@ -75,9 +75,11 @@ function buildPost(w, h) {
   post.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.32, 0.75, 1.0); post.bloom.enabled = quality.q.bloom; c.addPass(post.bloom);
   post.final = new ShaderPass(FINAL_SHADER); post.final.material.toneMapped = false; c.addPass(post.final); post.final.uniforms.uRes.value.set(w, h); post.w = w; post.h = h;
 }
+// su uno schermo in piedi (il telefono) si apre l'angolo, così la macchina ci sta tutta in larghezza
+const fovFor = a => a >= 1.25 ? 70 : clamp(2 * Math.atan(Math.tan(0.72) / a) * 180 / Math.PI, 70, 104);
 function sizeAll() {
   const w = window.innerWidth, h = window.innerHeight, r = Math.min(window.devicePixelRatio * (quality.name === 'ultra' && window.devicePixelRatio < 1.5 ? 1.5 : 1), quality.q.ratio);
-  camera.aspect = w / h; camera.updateProjectionMatrix(); if (!renderer.xr.isPresenting) { renderer.setPixelRatio(r); renderer.setSize(w, h); }
+  camera.aspect = w / h; if (!renderer.xr.isPresenting) camera.fov = fovFor(camera.aspect); camera.updateProjectionMatrix(); if (!renderer.xr.isPresenting) { renderer.setPixelRatio(r); renderer.setSize(w, h); }
   if (quality.name !== 'visore') buildPost(Math.round(w * r), Math.round(h * r)); else if (post.composer) { post.composer.dispose(); post.composer = null; }
 }
 function setQuality(name, auto = false) { quality.name = name; quality.auto = auto; const s = quality.q.shadow; if (keyLight.shadow.mapSize.x !== s) { keyLight.shadow.mapSize.set(s, s); if (keyLight.shadow.map) { keyLight.shadow.map.dispose(); keyLight.shadow.map = null; } } sizeAll(); quality.hooks.forEach(f => f(quality.q)); }

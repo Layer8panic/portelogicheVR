@@ -56,7 +56,7 @@ class Reindeer {
       addMesh(hip, taperTube([new V3(0, 0.05, 0), new V3(0, -0.2, front ? 0.01 : -0.03), new V3(0, -0.42, 0)], front ? 0.075 : 0.09, 0.045, 12, 10), FUR);
       const knee = new THREE.Group(); knee.position.y = -0.42; hip.add(knee);
       addMesh(knee, taperTube([new V3(0, 0, 0), new V3(0, -0.2, 0), new V3(0, -0.4, 0)], 0.04, 0.032, 10, 8), DARK);
-      addMesh(knee, fluffyTorus(0.04, 0.016, 0.3, 8, 24, 6), CREAM, 0, -0.36, 0, Math.PI / 2);
+      addMesh(knee, pelliccia(0.04, 0.016, 0.3, 8, 24, 6), CREAM, 0, -0.36, 0, Math.PI / 2);
       addMesh(knee, new THREE.SphereGeometry(0.046, 14, 10), HOOF, 0, -0.43, 0.012, 0, 0, 0, 0.9, 0.62, 1.15);
       this.legs.push({ hip, knee, front, x });
     }
@@ -123,7 +123,11 @@ function buildSleigh() {
   addMesh(g, fluffy(0.4, 0.16, 5, 72, 54, 2), MAT.sack, 0, 0.85, -0.85, 0, 0, 0, 1.05, 1.1, 0.75);
   addMesh(g, fluffyTorus(0.11, 0.025, 0.3, 8), std(0xd9b46a, 0.8), 0, 1.3, -0.85, Math.PI / 2);
   srand(99);
-  for (let k = 0; k < 9; k++) { const b = giftBox(srr(0.16, 0.26), srr(0.14, 0.24), srr(0.16, 0.26), k, k + 1); b.position.set(k % 2 ? srr(0.22, 0.4) : srr(-0.4, -0.22), 0.45 + Math.floor(k / 4) * 0.2, srr(-1.0, -0.7)); b.rotation.y = srr(-0.5, 0.5); g.add(b); }
+  // la slitta è carica fino all'orlo: un disegno solo per tutti i pacchi, più quelli che spuntano dal sacco
+  { const L = [], P = (x, y, z, w, h, d, ry, k, rx = 0, rz = 0) => L.push(paccoGeo(w, h, d, PACK_C[k % 8], PACK_R[(k + (k >> 3)) % 8]).rotateZ(rz).rotateX(rx).rotateY(ry).translate(x, y, z)); let k = 0;
+    for (let y = 0; y < 4; y++) for (const q of [-1, 1]) for (const z of [-0.93, -0.69]) { const h = srr(0.19, 0.25); P(q * srr(0.3, 0.36), 0.31 + y * 0.235, z + srr(-0.02, 0.02), srr(0.24, 0.32), h, srr(0.19, 0.23), srr(-0.18, 0.18), k++); }
+    for (const [x, y, z, w, ry, rx, rz] of [[-0.12, 1.2, -0.92, 0.2, 0.5, -0.25, 0.3], [0.13, 1.21, -0.86, 0.19, -0.4, -0.2, -0.32], [0.0, 1.27, -0.79, 0.17, 0.2, 0.3, 0.1], [0.02, 1.3, -0.97, 0.16, 1.1, -0.4, -0.05]]) P(x, y, z, w, w * 1.05, w * 0.9, ry, k++, rx, rz); addMesh(g, mergeGeometries(L), PACK_M);
+    addMesh(g, TOYS[4], TOY_MAT, -0.27, 1.27, -0.74, 0, 0.6, 0, 1.3); addMesh(g, TOYS[9], TOY_MAT, 0.29, 1.27, -0.8, 0, -0.5, 0, 1.3); }
   g.userData.seat = new THREE.Object3D(); g.userData.seat.position.set(0, 0.36, -0.22); g.add(g.userData.seat);
   return g;
 }

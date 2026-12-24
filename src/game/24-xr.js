@@ -2,11 +2,18 @@
 /* =========================================================
    SESSIONE VR
    ========================================================= */
-const vrBtn = document.getElementById('vrBtn'); let xrSession = null;
+const vrBtn = document.getElementById('vrBtn'), pcBtn = document.getElementById('pcBtn'); let xrSession = null;
+const TOCCO = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+// senza visore: si gioca nella pagina, con il mouse o con le dita
+function giocaQui() {
+  synth.init(); music.ensure(); document.getElementById('ui').style.display = 'none'; document.body.classList.add('gioco'); const a = document.getElementById('aiuto'); a.textContent = TOCCO ? 'Trascina il dito per guardarti intorno. Tocca pulsanti e blocchi, trascina leve e pacchi.' : 'Trascina per guardarti intorno. Clicca pulsanti e blocchi, trascina leve e pacchi.'; a.classList.add('su'); setTimeout(() => a.classList.remove('su'), 11000); startIntro();
+}
+if (pcBtn) pcBtn.addEventListener('click', giocaQui);
+const senzaVisore = () => { vrBtn.disabled = false; vrBtn.textContent = '🎅 ENTRA AL POLO NORD'; vrBtn.addEventListener('click', giocaQui); if (pcBtn) pcBtn.parentNode.style.display = 'none'; const n = document.getElementById('nota'); if (n) n.style.display = ''; };
 async function setupXR() {
-  if (!('xr' in navigator)) { vrBtn.textContent = 'WebXR non disponibile (apri nel browser del Quest)'; return; }
+  if (!('xr' in navigator)) { senzaVisore(); return; }
   let ok = false; try { ok = await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) { ok = false; }
-  if (!ok) { vrBtn.textContent = 'VR non supportata qui' + (window.isSecureContext ? '' : ' (serve HTTPS)'); return; }
+  if (!ok) { senzaVisore(); return; }
   vrBtn.disabled = false; vrBtn.textContent = '🎅 ENTRA AL POLO NORD';
   vrBtn.addEventListener('click', async () => {
     synth.init(); if (xrSession) { xrSession.end(); return; }

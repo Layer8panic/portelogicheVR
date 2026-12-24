@@ -22,13 +22,6 @@ const lab = { locked: false, autoSnap: true, again: null, frame: null, A: new In
 const labSlot = { locked: false, item: null, detach(p) { if (this.item === p) { this.item = null; lab.gate = null; lab.near = p; } p.state = 'free'; p.makeDynamic(); } };
 const labBase = () => !lab.gate ? false : lab.gate === 'NOT' ? !lab.A.value : GATE_FN[lab.gate](lab.A.value, lab.B.value);
 const labY = () => lab.gate && mis.tailOn ? !labBase() : labBase(); // nelle ultime missioni c'è una NOT fissa in fondo
-function gateTopTex(type) {
-  const c = mkCanvas(256, 256), g = c.getContext('2d'), col = '#' + LAB_COL[type].toString(16).padStart(6, '0');
-  g.fillStyle = col; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#fff8e6'; g.lineWidth = 12; roundRect(g, 10, 10, 236, 236, 30); g.stroke();
-  drawGateSymbol(g, type, 128, 108, 1300, '#ffffff', 'rgba(255,255,255,0.25)');
-  g.fillStyle = '#ffffff'; g.font = `900 52px ${ROUNDF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(type, 128, 205);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
 function buildLab() {
   const F = lab.frame = new THREE.Group(); F.position.set(LAB_POS[0], 0, LAB_POS[1]); F.rotation.y = Math.atan2(LAB_POS[0] - TREE_C[0], LAB_POS[1] - TREE_C[1]); factoryGroup.add(F); F.updateMatrixWorld(true);
   const L = (x, y, z) => F.localToWorld(new V3(x, y, z)); STATIC_FOOT.on = true; STATIC_FOOT.list = [];
@@ -48,9 +41,8 @@ function buildLab() {
   lab.swA.group.userData.dynamic = lab.swB.group.userData.dynamic = true;
   // presa per la porta, con i fili che la collegano agli interruttori e alla lampada
   const slot = new THREE.Group(); slot.position.set(-0.12, 0.86, -0.72); slot.userData.dynamic = true; F.add(slot);
-  addMesh(slot, new THREE.CylinderGeometry(0.105, 0.115, 0.02, 32), MAT.gold, 0, 0.01, 0); addMesh(slot, rbox(0.135, 0.012, 0.135, 0.01), MAT.black, 0, 0.022, 0);
-  lab.slotRing = addMesh(slot, new THREE.TorusGeometry(0.1, 0.008, 8, 40), glowMat(0xffd34d, 1.5), 0, 0.03, 0, Math.PI / 2);
-  lab.slotW = L(-0.12, 0.86 + 0.028 + 0.025, -0.72);
+  addMesh(slot, rbox(0.19, 0.022, 0.19, 0.01), MAT.gold, 0, 0.011, 0); addMesh(slot, rbox(0.142, 0.012, 0.142, 0.008), MAT.black, 0, 0.0175, 0); { const s2 = PIECE.s / 2 + 0.01, R = [], b = (x, z, w, d) => R.push(new THREE.BoxGeometry(w, 0.004, d).translate(x, 0, z)); b(0, -s2, s2 * 2 + 0.008, 0.008); b(0, s2, s2 * 2 + 0.008, 0.008); b(-s2, 0, 0.008, s2 * 2); b(s2, 0, 0.008, s2 * 2); lab.slotRing = addMesh(slot, mergeGeometries(R), glowMat(0xffd34d, 1.5), 0, 0.025, 0); }
+  lab.slotW = L(-0.12, 0.86 + 0.0245 + PIECE.h / 2, -0.72);
   lab.hint = new TextSprite('Metti qui una porta', { size: 0.045, w: 512, h: 96, color: '#ffe08a' }); lab.hint.sprite.position.set(-0.12, 1.06, -0.72); F.add(lab.hint.sprite);
   const wire = (pts, m) => addMesh(F, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), 30, 0.008, 6, false), m);
   lab.wireA = std(0x444444, 0.5); lab.wireB = std(0x444444, 0.5); lab.wireY = std(0x444444, 0.5);
@@ -67,9 +59,7 @@ function buildLab() {
   addMesh(F, rbox(0.7, 0.014, 0.44, 0.01), MAT.darkWood, 0.6 - 0.02, 0.865, -0.66 + 0.0);
   LAB_GATES.forEach((type, k) => {
     const row = k < 4 ? 0 : 1, x = row ? 0.38 + (k - 4) * 0.16 + 0.08 : 0.34 + k * 0.16, z = row ? -0.8 : -0.56;
-    const m = new THREE.Group(); addMesh(m, rbox(0.12, 0.05, 0.12, 0.014), std(LAB_COL[type], 0.4), 0, 0, 0);
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(0.108, 0.108), new THREE.MeshStandardMaterial({ map: gateTopTex(type), roughness: 0.5 })); top.rotation.x = -Math.PI / 2; top.position.y = 0.0256; m.add(top);
-    const p = new Prop({ name: 'Porta ' + type, kind: 'gate', noPush: true, mesh: m, half: [0.06, 0.025, 0.06], mass: 0.12, sound: 'wood', area: 'factory', home: { pos: L(x, 0.9, z), quat: F.getWorldQuaternion(new Q()) }, respawn: 5 });
+    const p = new Prop({ name: 'Porta ' + type, kind: 'gate', noPush: true, mesh: pieceMesh(type), half: [PIECE.s / 2, PIECE.h / 2, PIECE.s / 2], mass: 0.12, sound: 'wood', area: 'factory', home: { pos: L(x, 0.8725 + PIECE.h / 2, z), quat: F.getWorldQuaternion(new Q()) }, respawn: 5 });
     p.gateType = type; p.onClick = () => labInsert(p); lab.blocks.push(p);
   });
 }
@@ -81,7 +71,7 @@ function labInsert(p) {
   if (p.holder) { p.holder.held = null; p.holder = null; }
   p.state = 'socket'; p.socketOwner = labSlot; const b = p.body; b.type = CANNON.Body.KINEMATIC; b.collisionResponse = false; b.velocity.setZero(); b.angularVelocity.setZero();
   b.position.set(lab.slotW.x, lab.slotW.y, lab.slotW.z); const q = lab.frame.getWorldQuaternion(_q2); b.quaternion.set(q.x, q.y, q.z, q.w);
-  labSlot.item = p; lab.gate = p.gateType; lab.near = old; synth.play('plug', 1, 1, lab.slotW); synth.play('magic', 0.45, 1.2, lab.slotW); sparkBurst(lab.slotW.clone(), 12, LAB_COL[p.gateType]);
+  labSlot.item = p; lab.gate = p.gateType; lab.near = old; synth.play('plug', 1, 1, lab.slotW); synth.play('magic', 0.7, 1.1, lab.slotW); sparkBurst(lab.slotW.clone(), 12, LAB_COL[p.gateType]);
   const first = !lab.tried.has(p.gateType); lab.tried.add(p.gateType); labExplain(p.gateType, first);
 }
 function labExplain(type, first) {
@@ -130,13 +120,13 @@ function updateLab(dt, t) {
   labDrawBoard();
 }
 // ingresso nel laboratorio (dal menu del docente o dal pulsante finale)
-const LAB_LINES = ['Benvenuto nel mio Laboratorio! Qui ci sono tutte e sette le porte logiche, e nessuna macchina da salvare.', 'Prendi un blocco colorato e infilalo nella presa dorata. Poi premi A e B e guarda la lampada!', 'Quando ti senti pronto premi il pulsante Missioni: ne ho dieci per te!'];
+const LAB_LINES = ['Eccoti nel mio Laboratorio! Qui ci sono tutte e sette le porte logiche, e nessuna macchina da salvare.', 'Prendi un blocco colorato e infilalo nella presa dorata. Poi premi A e B e guarda la lampada!', 'Quando ne hai voglia premi il pulsante Missioni: ne ho dieci per te!'];
 function goLab() {
   hideAllBubbles(); hideButtons(); lab.setFar(false); game.phase = 'travel'; endPanel.visible = false; consegna.off(); dono.hide(); mis.stop(); const P = lab.frame.localToWorld(new V3(0, 0, 0.1));
   if (!lab.again) { lab.again = new FloatButton('RICOMINCIA', 0xff6a5a, () => startIntro()); }
   travel('factory', P.x, P.z, lab.frame.rotation.y, () => {
     game.phase = 'lab'; game.stIdx = -1; board.group.visible = false; santa.root.visible = false; elves.forEach(e => { e.root.visible = false; }); tree.set(7, true); tree.star(1); lab.blocks.forEach(p => { if (p.state === 'socket') labSlot.detach(p); p.respawnHome(false); }); lab.A.value = lab.B.value = false; lab.tried.clear(); lab.allDone = false; lab.key = '';
-    const pp = lab.frame.localToWorld(new V3(1.5, 0, -1.5)); placeElf(8, pp, faceTo(pp.x, pp.z, P)); music.play('deck', 0.2);
+    const pp = lab.frame.localToWorld(new V3(1.5, 0, -1.5)); placeElf(8, pp, faceTo(pp.x, pp.z, P)); music.play('laboratorio', 0.46);
     lab.frame.localToWorld(lab.again.group.position.set(1.0, 0.98, -0.42)); lab.again.group.rotation.set(0, lab.frame.rotation.y - 0.5, 0); lab.again.group.visible = true; lab.again.shownT = 0; mis.showButton(true); runSeq([{ wait: 0.6 }, ...LAB_LINES.map(t => [8, t])], null);
   }, { back: 0.62, side: 0.2 });
 }

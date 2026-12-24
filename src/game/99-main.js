@@ -6,7 +6,7 @@ let board = null;
 function init() {
   buildOutdoor(); buildHouseExterior(); buildYard(); buildHouseInterior(); buildFactory();
   for (let i = 0; i < 7; i++) new Station(i);
-  buildLab(); mis.build();
+  sparks.build(factoryGroup); buildLab(); mis.build();
   board = new Board(); buildTeam(); buildCharacters(); buildProps(); consegna.build(); palm.build(); lanterna.build();
   { const c = mkCanvas(1536, 640), tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; endPanel = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false })); endPanel.userData.c = c; endPanel.scale.set(15, 6.25, 1); endPanel.visible = false; endPanel.renderOrder = 9; scene.add(endPanel); }
   restartBtn = new FloatButton('RICOMINCIA', 0xff6a5a, () => startIntro()); labBtn = new FloatButton('LABORATORIO', 0x3a8aff, () => goLab()); labBtn.side = 0.17; restartBtn.side = -0.17;
@@ -14,7 +14,7 @@ function init() {
   stations.forEach(s => s.reset()); tree.set(0, true); tree.star(0); progress(0.82);
   // luce precalcolata: prima la casa con il cortile, poi la fabbrica
   const recvHome = [...bakeStatic(houseGroup), ...bakeStatic(houseExt), ...bakeStatic(yardGroup), outdoor.userData.far]; lmApply('home', recvHome);
-  const recvF = bakeStatic(factoryGroup); stations.forEach(s => s.split()); lab.split(); if (LITE) lodFuse(team.group); lmApply('factory', recvF);
+  const sector = [...LINE.B, Math.atan2(LAB_POS[0], LAB_POS[1] + 40)], spicchio = (x, z) => { if (Math.hypot(x, z + 40) < 3.4) return 'c'; const a = Math.atan2(x, z + 40); let k = 0, d = 9; sector.forEach((q, i) => { const e = Math.abs(Math.atan2(Math.sin(a - q), Math.cos(a - q))); if (e < d) { d = e; k = i; } }); return k; }, recvF = bakeStatic(factoryGroup, spicchio); fondiIstanze(factoryGroup, spicchio); fondiIstanze(houseGroup, () => 0); fondiIstanze(yardGroup, (x, z) => Math.round(x / 14) + ',' + Math.round(z / 14)); fondiIstanze(houseExt, () => 0); stations.forEach(s => s.split()); lab.split(); if (LITE) lodFuse(team.group); lmApply('factory', recvF);
   // la zoccolatura non deve sbarrare il portone del magazzino: si tolgono i triangoli davanti al vano
   for (const m of recvF) { const p = m.geometry.attributes.position, ix = m.geometry.index; if (m.userData.plane || !ix) continue; const keep = [], out = i => p.getZ(i) < -49.85 && p.getZ(i) > -50.05 && p.getY(i) < 1.2 && Math.abs(p.getX(i)) < 1.62; let cut = 0; for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if ((m.material.userData.fx || m.material.metalness > 0.9) && t.every(out)) cut++; else keep.push(...t); } if (cut) m.geometry.setIndex(keep); }
   // solo le cose che si muovono proiettano ombre in tempo reale
@@ -84,16 +84,16 @@ function mainFrame() {
     const d = new Date(), sec = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + sec / 60, h = (d.getHours() % 12) + m / 60; clockHands.s.rotation.z = -Math.floor(sec) / 60 * TAU; clockHands.m.rotation.z = -m / 60 * TAU; clockHands.h.rotation.z = -h / 12 * TAU;
     team.update(dt, t); if (game.area === 'yard') consegna.update(dt, t); if (game.area === 'house') lanterna.update(dt, t);
   } else {
-    updateBelt(dt, t); const C = factoryFx.conveyor; C.t += dt * 0.08; const m4 = _m4c, eu = _euc;
+    updateFolla(dt, t); updateBelt(dt, t); updateFesta(dt, t); const C = factoryFx.conveyor; C.t += dt * 0.08; const m4 = _m4c, eu = _euc;
     for (let k = 0; k < C.n; k++) { const a = C.t + k / C.n * TAU; m4.compose(_v1.set(Math.cos(a) * 9.3, 5.95 + Math.sin(a * 3 + k) * 0.03, -40 + Math.sin(a) * 9.3), _q1.setFromEuler(eu.set(0, -a, 0)), _v2.set(1, 1, 1)); C.gb.setMatrixAt(k, m4); _v1.y += 0.17; m4.compose(_v1, _q1, _v2); C.rb.setMatrixAt(k, m4); }
     C.gb.instanceMatrix.needsUpdate = true; C.rb.instanceMatrix.needsUpdate = true;
     factoryFx.stars.forEach((s, k) => { s.rotation.y += dt * 0.4; s.position.y = 6.9 + Math.sin(t * 1.2 + k) * 0.08; });
     factoryFx.tree.userData.star.rotation.y = Math.atan2(headPosV.x, headPosV.z + 40) + 0.45 * Math.sin(t * 0.6);
   }
   if (game.endShown) { endPanel.material.opacity = Math.min(1, (endPanel.material.opacity || 0) + dt * 0.5); }
-  bursts.update(dt); snowfall.update(dt, t, headPosV); skyGroup.position.copy(headPosV); updateKeyLight(headPosV); G.uLmGain.value = game.area === 'house' ? 1 + 0.035 * Math.sin(t * 11) * Math.sin(t * 4.3) : 1; governor(dt);
+  bursts.update(dt); snowfall.update(dt, t, headPosV); skyGroup.position.copy(headPosV); updateKeyLight(headPosV); buio.k += ((game.area === 'factory' ? buio.want : 0) - buio.k) * (1 - Math.exp(-dt * (buio.b ? 14 : 2.6))); G.uLmGain.value = game.area === 'house' ? 1 + 0.035 * Math.sin(t * 11) * Math.sin(t * 4.3) : 1 - buio.k; if (game.area === 'factory') { keyLight.intensity = AREA_LOOK.factory.ki * (1 - buio.k); scene.environmentIntensity = 1 - 0.7 * buio.k; } else scene.environmentIntensity = 1; if (game.stIdx < 0) buio.a = 0; governor(dt);
   });
-  safe('audio', () => { const talk = speaking(); music.update(talk, updateAmbience(talk)); syncLights(); });
+  safe('audio', () => { const talk = speaking(); music.update(talk, updateAmbience(talk, dt)); syncLights(); });
   if (window.__cine) window.__cine(dt, t); // telecamera della modalità ripresa (solo per il video)
   else if (!renderer.xr.isPresenting) { controls.update(); rig.updateMatrixWorld(); camera.lookAt(rig.localToWorld(_v7.copy(controls.target))); } // il bersaglio di OrbitControls è nelle coordinate del rig
   if (!window.__skip) renderFrame(t);

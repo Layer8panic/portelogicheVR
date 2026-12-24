@@ -19,7 +19,7 @@ const lanterna = {
   },
   start() {
     const vr = renderer.xr.isPresenting, P = game.pose, f = vr ? 0.48 : 1.25, r = vr ? 0.2 : 0.42, s = Math.sin(P.yaw), c = Math.cos(P.yaw); this.g.position.set(P.x - s * f + c * r, 0, P.z - c * f - s * r); this.g.rotation.y = P.yaw - (vr ? 0.35 : 0.2);
-    this.node.value = false; this.done = false; this.n = 0; this.k = 0; this.last = false; this.on = true; this.g.visible = true; this.g.scale.setScalar(0.01); tween(0.5, u => { this.g.scale.setScalar(Math.max(0.01, smooth(u))); }); const p = this.g.position.clone().setY(1.1); synth.play('magic', 0.5, 1.2, p); sparkBurst(p, 18); sayLine(elves[7], SCRIPT.lantern.ask, 'wave');
+    this.node.value = false; this.done = false; this.n = 0; this.k = 0; this.last = false; this.on = true; this.g.visible = true; this.g.scale.setScalar(0.01); tween(0.5, u => { this.g.scale.setScalar(Math.max(0.01, smooth(u))); }); const p = this.g.position.clone().setY(1.1); synth.play('magic', 0.8, 1.1, p); sparkBurst(p, 18); sayLine(elves[7], SCRIPT.lantern.ask, 'wave');
   },
   off() { this.on = false; if (this.g) this.g.visible = false; },
   update(dt, t) {

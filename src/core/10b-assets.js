@@ -53,12 +53,12 @@ function captureEnv(area) {
 const ASSETS = {
   base: 'assets/', status: { sfx: 0, sfxTotal: 0 },
   // effetti sonori: nome usato nel codice → file in assets/audio/sfx
-  sfx: ['click', 'on', 'off', 'relay', 'error', 'snap', 'pop', 'success', 'fanfare', 'clang', 'thud', 'soft', 'tap', 'paper', 'rattle', 'ding', 'chime', 'whoosh', 'latch',
-    'glass', 'keyturn', 'plug', 'spark', 'puff', 'boing', 'magic', 'cheer', 'applause', 'confetti', 'fireworks', 'tape', 'scissors', 'boxopen', 'pageturn', 'bell',
-    'woodtap', 'clocktick', 'slider', 'shimmer', 'crunch1', 'crunch2', 'crunch3', 'riga1', 'riga2', 'riga3', 'riga4', 'giusto', 'riprova', 'anello', 'stazione', 'stella', 'trombetta', 'tamburo', 'giostra', 'ninna', 'campana', 'versa', 'russa', 'ciuf', 'passo1', 'passo2', 'passo3', 'spegni', 'tonfo', 'camino', 'vento'],
-  // volume relativo dei campioni (i file hanno livelli diversi dai suoni sintetizzati)
-  gain: { applause: 0.55, fireworks: 0.6, cheer: 0.7, clocktick: 0.6, fanfare: 0.8, success: 0.8, magic: 0.7, shimmer: 0.6, bell: 0.7, error: 0.7, whoosh: 0.7 },
-  variants: { crunch: ['crunch1', 'crunch2', 'crunch3'], passo: ['passo1', 'passo2', 'passo3'] },
+  sfx: ['click', 'on', 'off', 'relay1', 'relay2', 'relay3', 'tossisce', 'pop1', 'pop2', 'pop3', 'clang', 'thud', 'soft', 'tap', 'paper', 'rattle', 'ding', 'whoosh', 'latch', 'glass', 'keyturn', 'plug', 'boing', 'creak', 'squeak1', 'squeak2',
+    'crunch1', 'crunch2', 'crunch3', 'crunch4', 'gulp1', 'gulp2', 'gulp3', 'magic1', 'magic2', 'magia', 'jingle1', 'jingle2', 'jingle3', 'sleighbell1', 'sleighbell2', 'cheer1', 'cheer2', 'applause', 'confetti', 'fireworks', 'bell', 'clocktick', 'whistle',
+    'riga1', 'riga2', 'riga3', 'riga4', 'giusto', 'riprova', 'anello', 'stazioneG', 'stazioneF', 'stazioneBb', 'stazioneD', 'stella', 'fanfare', 'avvio', 'vapore', 'spegni', 'tonfo', 'pacco1', 'pacco2', 'pacco3', 'passo1', 'passo2', 'passo3', 'passo4', 'neve1', 'neve2', 'neve3',
+    'versa', 'ciuf', 'giostra', 'beltLoop', 'stelline', 'camino', 'vento', 'fabbrica', 'salaferma', 'martello1', 'martello2', 'martello3', 'raganella1', 'raganella2', 'sega', 'gioco1', 'gioco2', 'gioco3', 'elfo1', 'elfo2', 'elfo3', 'elfo4', 'elfo5', 'elfo6', 'elfo7', 'elfo8'],
+  // più registrazioni dello stesso suono: ne esce una a caso, mai due volte di fila la stessa
+  variants: { crunch: 4, gulp: 3, magic: 2, jingle: 3, sleighbell: 2, relay: 3, pop: 3, squeak: 2, cheer: 2, pacco: 3, passo: 4, neve: 3, martello: 3, raganella: 2, gioco: 3, elfo: 8 },
   loaded: new Set(),
   envFor(area) { scene.environment = ENV.tex[area] || null; scene.environmentIntensity = ENV.gain[area]; },
   // scarica e decodifica i suoni registrati, poi sostituisce quelli sintetizzati con lo stesso nome
@@ -74,13 +74,11 @@ const ASSETS = {
     }));
     if (this.onSfx) this.onSfx();
   },
-  // varianti casuali (tre morsi diversi) e livello giusto per i campioni registrati
   hookSynth() {
-    const play0 = Synth.prototype.play;
-    synth.play = function (name, vol = 1, rate = 1, pos = null) {
-      const v = ASSETS.variants[name]; if (v && v.every(n => ASSETS.loaded.has(n))) name = v[(Math.random() * v.length) | 0];
-      if (ASSETS.loaded.has(name)) vol *= ASSETS.gain[name] ?? 0.85;
-      return play0.call(this, name, vol, rate, pos);
+    const play0 = Synth.prototype.play, last = {};
+    synth.play = function (name, vol = 1, rate = 1, pos = null, ref = 0.8) {
+      const n = ASSETS.variants[name]; if (n) { let k; do { k = 1 + ((Math.random() * n) | 0); } while (k === last[name]); last[name] = k; if (!ASSETS.loaded.has(name + k)) return; name += k; }
+      return play0.call(this, name, vol, rate, pos, ref);
     };
   }
 };

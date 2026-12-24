@@ -160,7 +160,7 @@ class FloatButton {
   constructor(text, color, onPress) {
     this.group = new THREE.Group(); this.group.userData.dynamic = true; scene.add(this.group); this.onPress = onPress; this.cool = 0;
     addMesh(this.group, new THREE.CylinderGeometry(0.075, 0.085, 0.04, 28), MAT.gold, 0, 0, 0, Math.PI / 2);
-    this.capMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: 1.2, toneMapped: false }); this.cap = addMesh(this.group, new THREE.CylinderGeometry(0.06, 0.062, 0.04, 28), this.capMat, 0, 0, 0.025, Math.PI / 2);
+    this.capMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.55), emissive: color, emissiveIntensity: 0.3, roughness: 0.16 }); this.cap = addMesh(this.group, CUPOLA, this.capMat, 0, 0, 0.025, Math.PI / 2, 0, 0, 0.86);
     this.label = new TextSprite(text, { size: 0.07, w: 512, h: 128, color: '#ffe08a' }); this.label.sprite.position.set(0, 0.13, 0); this.group.add(this.label.sprite);
     this.group.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.depthTest = false; o.material.depthWrite = false; o.material.transparent = true; o.renderOrder = 1500; } }); this.label.sprite.renderOrder = 1501;
     this.shownT = 0;
@@ -174,7 +174,7 @@ class FloatButton {
     if (!this.wasVisible) snap = true; this.wasVisible = true; this.shownT += dt;
     if (snap || this.group.position.distanceTo(tgt) > 0.3) this.moving = true; if (this.moving) { this.group.position.lerp(tgt, snap ? 1 : 1 - Math.exp(-dt * 4)); if (this.group.position.distanceTo(tgt) < 0.03) this.moving = false; }
     this.group.lookAt(head.x, this.group.position.y, head.z); this.cool = Math.max(0, this.cool - dt);
-    this.capMat.emissiveIntensity = 0.9 + 0.3 * Math.sin(performance.now() / 250);
+    this.capMat.emissiveIntensity = 0.32 + 0.16 * Math.sin(performance.now() / 250);
   }
 }
 /* --- MENU SUL PALMO: chi gioca a mani nude non ha il tasto A né le levette.
@@ -198,14 +198,14 @@ const palm = { grp: null, k: 0, side: -1, t: 0, btns: [],
   }
 };
 let restartBtn = null, labBtn = null; // quizL e quizR stanno nella regia
-FloatButton.prototype.still = function (dt) { this.shownT += dt; this.cool = Math.max(0, this.cool - dt); this.capMat.emissiveIntensity = 0.9 + 0.3 * Math.sin(performance.now() / 250); };
+FloatButton.prototype.still = function (dt) { this.shownT += dt; this.cool = Math.max(0, this.cool - dt); this.capMat.emissiveIntensity = 0.32 + 0.16 * Math.sin(performance.now() / 250); };
 FloatButton.prototype.hide = function () { this.group.visible = false; this.wasVisible = false; this.shownT = 0; };
 
 // --- mouse (PC / LIM)
 const ndc = new THREE.Vector2(); let downXY = null, mouseMoved = 0;
 function mouseRay(e) { ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); raycaster.setFromCamera(ndc, camera); }
 renderer.domElement.addEventListener('pointerdown', e => {
-  synth.init(); music.ensure(); downXY = [e.clientX, e.clientY]; mouseMoved = 0; if (renderer.xr.isPresenting) return;
+  if (!e.isPrimary) return; synth.init(); music.ensure(); downXY = [e.clientX, e.clientY]; mouseMoved = 0; if (renderer.xr.isPresenting) return;
   mouseRay(e); const hit = rayHit(raycaster.ray.origin.clone(), raycaster.ray.direction.clone(), 30); if (!hit) return; const t = findTarget(hit.object);
   if (t && t.onGrab) { mouseI.pos.copy(hit.point); mouseI.last.copy(hit.point); mouseI.dist = hit.distance; mouseI.quat.identity(); if (t.onGrab(mouseI)) { mouseI.held = t; controls.enabled = false; } }
 });
@@ -216,6 +216,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   else if (downXY && mouseMoved < 6 && !renderer.xr.isPresenting) { mouseRay(e); const hit = rayHit(raycaster.ray.origin.clone(), raycaster.ray.direction.clone(), 30); const tt = hit && findTarget(hit.object); if (tt === floorTarget) teleportTo(hit.point.x, hit.point.z); else if (tt && tt.click) tt.click(); }
   downXY = null;
 });
+renderer.domElement.addEventListener('pointercancel', () => { if (mouseI.held) { mouseI.held.onRelease(mouseI); mouseI.held = null; controls.enabled = true; } downXY = null; });
 renderer.domElement.addEventListener('wheel', e => { if (mouseI.held) { mouseI.dist = clamp(mouseI.dist - e.deltaY * 0.0015, 0.3, 6); } else if (!renderer.xr.isPresenting) { camera.fov = clamp(camera.fov + e.deltaY * 0.03, 32, 78); camera.updateProjectionMatrix(); } e.preventDefault(); }, { passive: false });
 const keysDown = new Set(); window.addEventListener('keyup', e => keysDown.delete(e.key)); window.addEventListener('blur', () => keysDown.clear());
 function walkKeys(dt) { // al PC: frecce per camminare e girarsi
@@ -233,6 +234,7 @@ window.addEventListener('keydown', e => {
 function devClick(d) { if (!d) return; if (d.click) d.click(); else if (d.btn) d.btn.press(); else if (d.caps) d.caps[d.node.value ? 1 : 0].press(); else if (d.gift) { if (d.item) d.item.respawnHome(true); else d.put(d.gift.state === 'socket' ? SACKS.find(s => s !== d && !s.item && s.gift.state !== 'socket')?.gift || d.gift : d.gift); } }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => teacherGo(b.dataset.go)));
 document.getElementById('nextBtn').addEventListener('click', () => { synth.init(); skipLine(); });
+document.getElementById('saltaBtn').addEventListener('click', () => { synth.init(); skipLine(); }); document.getElementById('postoBtn').addEventListener('click', () => backInPlace());
 document.getElementById('tidyBtn').addEventListener('click', () => { synth.init(); props.forEach(p => { if (p.state !== 'hidden' && p.state !== 'socket') p.respawnHome(false); }); });
 document.getElementById('audioBtn').addEventListener('click', e => { synth.init(); e.target.textContent = synth.toggle() ? '🔊 Audio' : '🔇 Muto' });
 document.getElementById('musicBtn').addEventListener('click', e => { synth.init(); settings.music = !settings.music; e.target.textContent = settings.music ? '🎵 Musica: sì' : '🎵 Musica: no' });

@@ -10,14 +10,17 @@
 <body>
 <div id="ui">
   <h1>🎄 La Fabbrica di Babbo Natale</h1>
-  <h2>È la Vigilia, e manca un regalo solo: il cavallino a dondolo di Giulia. Costruiscilo tu, passando per le sette macchine della fabbrica: ognuna funziona con una porta logica. Poi accendi la stella e metti il regalo sulla slitta!</h2>
+  <h2>È la Vigilia, e un fulmine ha spento la fabbrica dei giocattoli. Le sette macchine hanno perso le loro porte logiche, e gli elfi non sanno come farle ripartire. Rimettile al loro posto, capisci come ragionano e premi RIAVVIA!</h2>
   <button id="vrBtn" class="big" disabled>Caricamento…</button>
+  <p id="nota" style="display:none">Qui non c'è un visore, ma si gioca lo stesso, sullo schermo. Con un Meta Quest apri questa pagina nel suo browser.</p>
+  <div class="row"><button id="pcBtn">🖥 Gioca sullo schermo, senza visore</button></div>
   <div class="sec">Come si gioca</div>
   <ul>
-    <li><b>Mani:</b> chiudi la mano (o fai pinza) per afferrare leve, rubinetti, chiavi e pacchi. Pulsanti e strumenti si premono con le dita. Gira un palmo verso il viso: con l'altra mano puoi saltare o ripetere una battuta, oppure tornare al tuo posto.</li>
+    <li><b>A ogni macchina:</b> infila la porta logica nella presa dorata, prova tutte le combinazioni, poi premi il pulsante rosso.</li>
+    <li><b>Mani:</b> chiudi la mano (o fai pinza) per afferrare blocchi, leve, ruote, chiavi e pacchi. I pulsanti si premono con le dita. Gira un palmo verso il viso: con l'altra mano puoi saltare o ripetere una battuta, oppure tornare al tuo posto.</li>
     <li><b>Da lontano:</b> punta e fai pinza (o grilletto) per premere o attirare un oggetto; punta il pavimento per teletrasportarti.</li>
     <li><b>Controller:</b> joystick sinistro cammina, destro gira a scatti, <b>A</b> salta la battuta.</li>
-    <li><b>La storia va avanti da sola:</b> prova tutte le combinazioni e lascia la macchina accesa.</li>
+    <li><b>Schermo:</b> clicca o tocca comandi e blocchi, trascina leve e pacchi, trascina il vuoto per guardarti intorno. <kbd>A</kbd> e <kbd>B</kbd> cambiano gli ingressi, <kbd>Invio</kbd> salta la battuta, le frecce camminano.</li>
   </ul>
   <div class="sec">Chi gioca</div>
   <div class="row"><input id="nome" maxlength="40" autocomplete="off" placeholder="Nome (facoltativo)" aria-label="Nome di chi gioca"><button id="nuovoBtn">Nuovo giocatore</button></div>
@@ -37,12 +40,12 @@
   <div class="sec">Senza internet</div>
   <div class="row"><button id="offBtn">⬇ Scarica per usarlo senza internet (circa 60 MB)</button></div>
   <p id="offTxt">Fallo una volta su ogni visore, quando il Wi-Fi funziona.</p>
-  <p>Al PC: trascina gli oggetti (rotellina = distanza), clic su comandi e pulsanti, trascina il vuoto per guardarti intorno, rotellina per lo zoom, frecce per camminare. <kbd>A</kbd> e <kbd>B</kbd> = ingressi, <kbd>Invio</kbd> = salta battuta.</p>
   <p>Per la LIM: sul visore usa <b>Trasmetti</b> verso il PC collegato alla lavagna.</p>
   <p class="credits">Musiche tradizionali, suoni e texture liberi, voci Kokoro: <a href="assets/CREDITS.md">crediti</a> · <a href="docs/GUIDA_DOCENTE.md">guida per il docente</a></p>
   <div id="err"></div>
 </div>
-<button id="toggleUi">☰</button>
+<div id="barra"><button id="saltaBtn" title="Salta la battuta">⏭</button><button id="postoBtn" title="Torna al tuo posto">↺</button><button id="toggleUi" title="Menu">☰</button></div>
+<div id="aiuto" role="status"></div>
 <div id="loading">Preparo il Polo Nord…</div>
 <div id="progressWrap" style="position:fixed;right:16px;bottom:44px;width:220px"><div id="progress"><i></i></div></div>
 <script>

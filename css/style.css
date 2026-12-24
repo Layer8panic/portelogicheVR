@@ -1,4 +1,4 @@
-html,body{margin:0;height:100%;background:#0a0c16;color:#fff4e6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;overscroll-behavior:none;background:#0a0c16;color:#fff4e6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
 canvas{display:block}
 #ui{box-sizing:border-box;position:fixed;left:16px;top:16px;width:450px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;background:linear-gradient(160deg,rgba(120,18,24,.95),rgba(40,10,14,.95));border:2px solid #f2c45a;border-radius:18px;padding:18px 20px;box-shadow:0 12px 44px rgba(0,0,0,.6)}
 #ui h1{margin:0;font-size:23px;color:#ffe08a;letter-spacing:.3px}
@@ -11,7 +11,12 @@ canvas{display:block}
 .row button{flex:1 1 22%;padding:8px 4px;font-size:13px;font-weight:700;border-radius:10px;border:1px solid #f2c45a;background:#2a5a34;color:#fff4e6;cursor:pointer}
 .row button:hover{background:#357343}
 .sec{margin-top:12px;font-size:12px;font-weight:800;color:#ffe08a;text-transform:uppercase;letter-spacing:.8px}
-#toggleUi{position:fixed;right:16px;top:16px;padding:8px 12px;border-radius:10px;border:1px solid #f2c45a;background:#7a1218;color:#fff4e6;cursor:pointer;font-weight:700}
+#barra{position:fixed;right:14px;top:14px;display:flex;gap:8px}
+#barra button{min-width:44px;height:44px;padding:0 12px;border-radius:12px;border:1px solid #f2c45a;background:rgba(122,18,24,.92);color:#fff4e6;cursor:pointer;font-weight:700;font-size:17px}
+#saltaBtn,#postoBtn{display:none}
+.gioco #saltaBtn,.gioco #postoBtn{display:block}
+#aiuto{position:fixed;left:50%;bottom:18px;transform:translate(-50%,16px);max-width:min(560px,calc(100% - 32px));box-sizing:border-box;padding:11px 18px;border-radius:14px;border:1px solid #f2c45a;background:rgba(60,14,18,.92);color:#fff4e6;font-size:15px;line-height:1.4;text-align:center;opacity:0;pointer-events:none;transition:opacity .5s,transform .5s}
+#aiuto.su{opacity:1;transform:translate(-50%,0)}
 #loading{position:fixed;right:16px;bottom:16px;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.55);font-size:12px}
 #err{color:#ffb3a8;font-size:12px;white-space:pre-wrap}
 kbd{background:#5a1a1e;border-radius:4px;padding:0 5px;font-size:12px}
@@ -27,3 +32,4 @@ kbd{background:#5a1a1e;border-radius:4px;padding:0 5px;font-size:12px}
 #risultati table{border-collapse:collapse;width:100%}
 #risultati th,#risultati td{padding:4px 6px;text-align:left;border-bottom:1px solid rgba(242,196,90,.3);white-space:nowrap;font-variant-numeric:tabular-nums}
 #risultati th{color:#ffe08a;font-size:12px}
+@media (max-width:640px){#ui{left:8px;top:8px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);width:auto;right:8px;padding:16px}#barra{right:10px;top:10px;z-index:2}#ui h1{padding-right:56px;font-size:21px}}

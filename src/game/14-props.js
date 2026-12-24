@@ -32,10 +32,12 @@ class Prop {
     if (o.hidden) this.hide(true);
   }
   onCollide(e) {
-    const now = performance.now(); if (now - this.lastSnd < 90 || this.state === 'hidden') return;
+    const now = performance.now(); if (now - this.lastSnd < 90 || this.state === 'hidden' || !this.vicino()) return;
     let v = 0; try { v = Math.abs(e.contact.getImpactVelocityAlongNormal()); } catch (err) { v = 0; }
     if (v < 0.5) return; this.lastSnd = now; const [n, vref, vol, rate] = SOUNDS[this.sound]; synth.impact(n, Math.min(1, v / vref) * vol, rate * rnd(0.92, 1.08), this.mesh.position);
   }
+  // si sente solo se è nello stesso posto di chi gioca (casa e cortile comunicano)
+  vicino() { return (this.area === 'factory') === (game.area === 'factory'); }
   setPose(p, q) { const b = this.body; b.position.set(p.x, p.y, p.z); if (q) b.quaternion.set(q.x, q.y, q.z, q.w); b.velocity.setZero(); b.angularVelocity.setZero(); b.previousPosition.copy(b.position); b.interpolatedPosition.copy(b.position); b.wakeUp(); }
   makeDynamic() { const b = this.body; b.type = CANNON.Body.DYNAMIC; b.collisionResponse = true; b.collisionFilterMask = this.mask; b.updateMassProperties(); b.wakeUp(); }
   hide(v) {
@@ -47,7 +49,7 @@ class Prop {
     if (this.state === 'hidden') return;
     this.detach(); this.setPose(this.home.pos, this.home.quat); this.makeDynamic(); this.state = 'free'; this.floorT = 0; this.grabCool = 0; this.syncMesh();
     if (this.onRespawn) this.onRespawn(this);
-    if (effect) { this.mesh.scale.setScalar(0.05); synth.play('pop', 0.4, 1, this.mesh.position); }
+    if (effect) { this.mesh.scale.setScalar(0.05); if (this.vicino()) synth.play('pop', 0.5, 1, this.mesh.position); }
   }
   grabbable() { if (this.grabCool > 0 || !this.mesh.visible) return false; return this.state === 'free' || this.state === 'held' || (this.state === 'socket' && !(this.socketOwner && this.socketOwner.locked)); }
   distTo(p) {
@@ -89,7 +91,7 @@ class Prop {
     if (this.state === 'free') {
       const p = this.body.position, B = AREA_BOUNDS[this.area];
       if (p.y < -0.5 || p.x < B.x0 || p.x > B.x1 || p.z < B.z0 || p.z > B.z1 || p.y > B.y1) this.respawnHome(true);
-      else if (p.y < 0.16 && this.respawnDelay < 1e6) { this.floorT += dt; if (this.floorT > this.respawnDelay) this.respawnHome(true); } else this.floorT = 0;
+      else if (p.y < 0.16 && this.respawnDelay < 1e6 && Math.hypot(p.x - this.home.pos.x, p.y - this.home.pos.y, p.z - this.home.pos.z) > 0.25) { this.floorT += dt; if (this.floorT > this.respawnDelay) this.respawnHome(true); } else this.floorT = 0;
     }
     this.syncMesh(); const sc = this.mesh.scale.x; if (sc < 1) this.mesh.scale.setScalar(Math.min(1, sc + dt * 5));
     if (this.behave) this.behave(this, dt);

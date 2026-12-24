@@ -17,7 +17,7 @@ function buildTeam() {
   };
   place(null);
 }
-team.takeoff = function () { if (!santa.seat) { const seat = this.sleigh.userData.seat; seat.attach(santa.root); santa.root.position.set(0, 0, 0); santa.root.rotation.set(0, 0, 0); santa.seat = seat; santa.mode = 'sit'; } this.state = 'run'; this.s = 0; this.v = 0; this.bank = 0; this.prevHeading = null; santa.mode = 'sitwave'; music.play('slitta', 0.4); synth.play('fanfare', 0.7); synth.play('bell', 0.8, 1, this.group.position); };
+team.takeoff = function () { if (!santa.seat) { const seat = this.sleigh.userData.seat; seat.attach(santa.root); santa.root.position.set(0, 0, 0); santa.root.rotation.set(0, 0, 0); santa.seat = seat; santa.mode = 'sit'; } this.state = 'run'; this.s = 0; this.v = 0; this.bank = 0; this.prevHeading = null; santa.mode = 'sitwave'; music.play('slitta', 0.4); intona('fanfare', 0.75); synth.play('bell', 0.8, 1, this.group.position); };
 team.reset = function () { this.state = 'parked'; this.s = 0; this.v = 0; this.group.position.set(TEAM_X, 0, 10); this.group.rotation.set(0, 0, 0); this.group.visible = true; };
 team.update = function (dt, t) { if (this.sleighBlob) { this.sleighBlob.visible = this.group.position.y < 0.2; this.sleighBlob.position.copy(this.sleigh.position); this.sleighBlob.position.y = 0.01; }
   if (this.state === 'run') {
@@ -27,7 +27,7 @@ team.update = function (dt, t) { if (this.sleighBlob) { this.sleighBlob.visible 
     const heading = Math.atan2(tan.x, tan.z); if (this.prevHeading === null) this.prevHeading = heading; let dh = heading - this.prevHeading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); this.prevHeading = heading;
     this.bank += (clamp(-dh / Math.max(dt, 1e-3) * 0.35, -0.55, 0.55) - this.bank) * Math.min(1, dt * 2); this.group.rotateZ(this.bank);
     if (this.s < 30) this.group.rotateX(-0.12 * Math.sin(Math.PI * this.s / 30));
-    this.bellT = (this.bellT || 0) - dt; if (this.bellT <= 0) { this.bellT = 0.28; synth.play('sleighbell', 0.5, rnd(0.95, 1.1), this.group.position); }
+    this.bellT = (this.bellT || 0) - dt; if (this.bellT <= 0) { this.bellT = 0.28; synth.play('sleighbell', 0.9, rnd(0.95, 1.1), this.group.position); }
     const a = this.trail.geometry.attributes.position.array;
     for (let k = 0; k < 6; k++) { const i = this.trailI++ % this.trailLife.length; this.group.localToWorld(_v1.set(rnd(-0.6, 0.6), rnd(0, 0.3), rnd(-1.2, 9))); a[i * 3] = _v1.x; a[i * 3 + 1] = _v1.y; a[i * 3 + 2] = _v1.z; this.trailLife[i] = 2.5; }
     if (u >= 1) { this.state = 'gone'; this.group.visible = false; }

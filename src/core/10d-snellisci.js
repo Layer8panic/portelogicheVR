@@ -17,6 +17,10 @@ function snellisciGeo(g, err, copies, map) {
   const [ix] = MeshoptSimplifier.simplifyWithAttributes(id, pos, 3, at, S, W, null, 0, err, ['ErrorAbsolute']); snello.dopo += ix.length / 3; if (ix.length > id.length * 0.9 || !ix.length) return;
   g.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(ix) : ix, 1));
 }
+// indice ancora più leggero per gli spicchi lontani: stessi vertici, si cambia solo l'elenco dei triangoli
+const LODS = [];
+function lontano(m, err) { const g = m.geometry, p = g.attributes.position, n = p.count, id = Uint32Array.from(g.index.array), c = g.attributes.color, S = c ? 6 : 3, at = new Float32Array(n * S), N = g.attributes.normal; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { at[i * S + j] = N.getComponent(i, j); if (c) at[i * S + 3 + j] = c.getComponent(i, j); } const W = Array.from({ length: S }, (_, j) => j < 3 ? 0.012 : 0.05), [ix] = MeshoptSimplifier.simplifyWithAttributes(id, p.array, 3, at, S, W, null, 0, err, ['ErrorAbsolute']); if (!ix.length || ix.length > id.length * 0.75) return; g.computeBoundingSphere(); const b = g.boundingSphere; LODS.push({ g, near: g.index, far: new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(ix) : ix, 1), x: m.matrixWorld.elements[12] + b.center.x, z: m.matrixWorld.elements[14] + b.center.z, r: b.radius, on: false }); }
+function updateLontano(eye, all) { for (const l of LODS) { const f = all || Math.hypot(l.x - eye.x, l.z - eye.z) - l.r * 0.62 > 3.6; if (f !== l.on) { l.on = f; l.g.setIndex(f ? l.far : l.near); } } }
 function snellisci() {
   if (!LITE || !MeshoptSimplifier.supported) return; const t0 = performance.now(), G0 = new Map(), s = new V3(); scene.updateMatrixWorld(true);
   const people = new Set([santa.root, ...elves.map(e => e.root)]);
@@ -26,5 +30,6 @@ function snellisci() {
     const fur = o.userData.fur || o.userData.furred, mm = people.has(r) ? (fur ? 0.0026 : 0.0011) : r === outdoor ? 0.05 : r === factoryGroup && n > 1 ? 0.0032 : r === factoryGroup || r === houseGroup ? 0.0022 : r === yardGroup || r === houseExt || r === team.group ? 0.004 : 0.0014, e = mm / k; G0.set(o.geometry, { e: Math.min(e, (G0.get(o.geometry) || { e: Infinity }).e), n: Math.max(n, (G0.get(o.geometry) || { n: 0 }).n), map: !!o.material.map || (G0.get(o.geometry) || {}).map });
   });
   for (const [g, q] of G0) try { snellisciGeo(g, q.e, q.n, q.map); } catch (x) { console.warn('semplificazione saltata', x.message); }
+  for (const m of factoryGroup.children) if (m.isMesh && m.userData.sp && m.geometry.index.count > 4500) try { lontano(m, 0.014); } catch (x) { console.warn('livello lontano saltato', x.message); }
   snello.ms = Math.round(performance.now() - t0);
 }

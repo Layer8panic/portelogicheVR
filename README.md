@@ -1,14 +1,14 @@
 # 🎄 Porte Logiche VR – La Fabbrica di Babbo Natale
 
-Esperienza **WebXR** per **Meta Quest 3 / 3S** (funziona anche su PC) che insegna le **porte logiche** giocando: è la Vigilia e manca un regalo solo, il cavallino a dondolo di Giulia. Lo costruisce chi gioca, facendolo passare da sette macchine comandate ognuna da una porta logica, e ogni macchina che riparte riaccende un anello del Grande Albero.
+Esperienza **WebXR** per **Meta Quest 3 / 3S** (funziona anche su PC) che insegna le **porte logiche** giocando. È la Vigilia, un fulmine ha spento la fabbrica dei giocattoli e ha fatto saltare le porte logiche delle sette macchine. Chi gioca le rimette al loro posto, scopre come ragionano e riavvia un reparto alla volta: la linea riparte, i pacchi si accumulano sotto l'albero e il cavallino a dondolo di Giulia arriva fino alla slitta.
 
 ▶ **Gioca:** https://layer8panic.github.io/portelogicheVR/
 
-🎬 Video di 60 secondi (girato con la versione 5, prima che le stazioni venissero rifatte): [media/presentazione.mp4](media/presentazione.mp4)
+🎬 Il gioco in un video, con le immagini e i suoni di chi gioca: [media/gameplay.mp4](media/gameplay.mp4)
 
 ## Come si gioca
 - **Nel visore:** apri il link nel browser del Quest e premi **ENTRA AL POLO NORD**. Mani o controller, come preferisci: afferra leve, ruote, chiavi e pacchi, premi i pulsanti con le dita. Joystick sinistro per camminare, destro per girarti, tasto `A` per saltare una battuta. A mani nude non serve nessuna levetta: ogni scena ti mette già davanti alla macchina, e girando un palmo verso il viso compaiono tre pulsanti (salta, ripeti, al posto). Si può giocare anche da seduti, la scena si alza da sola quanto basta.
-- **Al PC:** clic sui comandi, trascina gli oggetti, trascina il vuoto per guardarti intorno, rotellina per lo zoom, frecce per camminare. `A` e `B` cambiano gli ingressi, `Invio` salta la battuta.
+- **Senza visore** (PC, tablet, telefono): si gioca nella pagina. Clicca o tocca comandi e blocchi, trascina leve e pacchi, trascina il vuoto per guardarti intorno. Al PC le frecce camminano, `A` e `B` cambiano gli ingressi, `Invio` salta la battuta.
 
 La storia va avanti da sola: nessun pulsante "Avanti". Solo alla fine si sceglie se ricominciare o giocare nel Laboratorio.
 
@@ -16,17 +16,19 @@ La storia va avanti da sola: nessun pulsante "Avanti". Solo alla fine si sceglie
 1. **Ufficio di Babbo Natale**: la missione, e una lanterna per provare con le mani che cosa sono 1 e 0.
 2. **La fabbrica**: una catena di montaggio con sette macchine, dalla porta più semplice alla più difficile, unite dal nastro che gira intorno all'albero. Si gioca spalle al muro, con il Grande Albero sullo sfondo.
 
-| # | Porta | Macchina |
-|---|---|---|
-| 1 | NOT | Il nastro trasportatore: se il sensore vede un ostacolo si ferma |
-| 2 | AND | L'officina: con legno e vernice il ceppo diventa un cavallino |
-| 3 | OR | Il trenino: porta il cavallino al reparto dolci, basta un motore |
-| 4 | NAND | La macchina dei dolci: si ferma solo con i due sacchi pieni |
-| 5 | NOR | Il controllo qualità: né rotto né sporco |
-| 6 | XOR | L'incarto: un nastro solo, rosso o verde |
-| 7 | XNOR | L'etichetta: stesso simbolo della letterina |
+| # | Porta | Macchina | Che cosa si monta |
+|---|---|---|---|
+| 1 | NOT | Il nastro trasportatore: se il sensore vede un ostacolo si ferma | la NOT |
+| 2 | AND | L'officina: con legno e vernice il ceppo diventa un giocattolo | la AND |
+| 3 | OR | Il trenino: per partire basta un motore | si sceglie tra AND e OR |
+| 4 | NAND | La macchina dei dolci: si ferma solo con i due sacchi pieni | una NOT dopo la AND |
+| 5 | NOR | La polvere di stelle: si accende solo al buio, con le due lampade spente | una NOT dopo la OR |
+| 6 | XOR | L'incarto: un nastro solo, rosso o verde | la XOR al posto della OR |
+| 7 | XNOR | L'etichetta: stesso simbolo della letterina | si costruisce da soli: XOR e poi NOT |
 
-   In ogni stazione si provano le combinazioni e la tabella di verità si riempie da sola sulla lavagna. Prima dell'ultima riga un elfo chiede di indovinare il risultato. Ogni macchina riparata riaccende un anello di luci dell'albero.
+   Ogni stazione ha tre tempi. **Monta**: si prende il blocco dal vassoio e si infila nella presa dorata del quadro; se è quello sbagliato l'elfo spiega perché. **Scopri**: si provano le combinazioni, i fili si accendono e la tabella di verità si riempie da sola sulla lavagna; prima dell'ultima riga un elfo chiede di indovinare il risultato. **Riavvia**: con gli ingressi giusti si preme il pulsante rosso, il reparto riparte e si riaccende un anello dell'albero.
+
+   Man mano la fabbrica torna viva: il nastro che gira intorno all'albero porta giocattoli sempre diversi da un reparto all'altro, gli elfi che erano fermi si rimettono al lavoro, il trenino sospeso riparte e la musica di ogni reparto passa da un carillon all'orchestra intera.
 3. **Sotto l'albero**: si accende la stella.
 4. **Salotto**: pausa davanti al fuoco, con il carrellino dei dolci. Biscotti o latte: basta prenderli.
 5. **Cortile**: chi gioca mette il regalo nel sacco di Babbo Natale, poi la slitta parte sotto l'aurora boreale.
@@ -66,7 +68,7 @@ assets/light/         luce precalcolata
 assets/audio/         musiche, effetti e voci
 tools/                compilazione, texture, luce, voci e musica
 docs/GUIDA_DOCENTE.md guida e idee per la lezione
-media/                video di presentazione
+media/                video del gioco
 ```
 
 ### Modificare il gioco
@@ -74,6 +76,9 @@ media/                video di presentazione
 npm install && npm run build      # dopo aver cambiato qualcosa in src/
 ```
 Se si spostano muri o mobili bisogna rifare anche la luce: istruzioni in `tools/light/LEGGIMI.md`.
+
+## Musica e suoni
+Ogni reparto ha il suo classico di Natale in due vesti che vanno a tempo tra loro: sommessa quando la macchina è ferma, piena dopo il riavvio (`tools/musica.py`). Gli effetti hanno tutti lo stesso volume percepito e le note si accordano al brano del momento (`tools/suoni.py`). In fabbrica i rumori di fondo dicono a che punto si è: prima una sala vuota, poi martelletti, cremagliere e chiacchiere di elfi.
 
 ## Crediti
 Musiche natalizie tradizionali arrangiate per il gioco, effetti e texture liberi, voci generate con Kokoro: dettagli in [assets/CREDITS.md](assets/CREDITS.md). Librerie: three.js, cannon-es e meshoptimizer (MIT). Personaggi originali creati con il codice.

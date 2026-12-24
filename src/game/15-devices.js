@@ -3,8 +3,15 @@
    DISPOSITIVI DI INGRESSO: rubinetti, tasti 1/0, chiavi,
    leve di zucchero, pulsanti, tasti di pianoforte, spinotti
    ========================================================= */
-function lamp(parent, x, y, z, r = 0.03) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: COL_FALSE, emissiveIntensity: 1.6, toneMapped: false })); m.position.set(x, y, z); parent.add(m); return m; }
-function setLamp(m, v) { m.material.emissive.setHex(v ? COL_TRUE : COL_FALSE); }
+// vetro colorato lucido: rosso scuro da spento (0), verde che brilla da acceso (1)
+const gemma = () => new THREE.MeshStandardMaterial({ color: 0x8a0c14, emissive: 0xff2414, emissiveIntensity: 0.3, roughness: 0.14 });
+function setGemma(m, v, k = 1) { if (m.userData.v === !!v) return; m.userData.v = !!v; m.color.setHex(v ? 0x0c8a42 : 0x8a0c14); m.emissive.setHex(v ? 0x18ff6a : 0xff2414); m.emissiveIntensity = (v ? 0.95 : 0.3) * k; }
+// spia con la ghiera d'oro; piatta = appoggiata su un piano, altrimenti guarda chi gioca
+function lamp(parent, x, y, z, r = 0.017, piatta = false) { const g = new THREE.Group(); g.position.set(x, y, z); if (piatta) g.rotation.x = -Math.PI / 2; parent.add(g); addMesh(g, new THREE.TorusGeometry(r * 1.08, r * 0.26, 8, 24), MAT.gold); return addMesh(g, new THREE.SphereGeometry(r, 18, 12), gemma(), 0, 0, 0, 0, 0, 0, 1, 1, 0.75); }
+function setLamp(m, v) { setGemma(m.material, v); }
+// lettera bianca sopra i pulsanti grandi
+const LETTERA = {}; const letteraMat = n => LETTERA[n] || (LETTERA[n] = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasTex(128, 128, g => { g.font = `900 104px ${ROUNDF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.strokeStyle = 'rgba(40,0,0,0.35)'; g.strokeText(n, 64, 70); g.fillStyle = '#fff'; g.fillText(n, 64, 70); }) }));
+const CUPOLA = latheS([[0.001, -0.025], [0.071, -0.025], [0.0725, 0.004], [0.067, 0.023], [0.05, 0.034], [0.026, 0.0395], [0.001, 0.041]], 40, 36);
 function inputLabel(parent, node, desc, x, y, z) { // etichetta sola: nome della cosa e il suo valore
   const a = new TextSprite('', { size: 0.05, w: 640, h: 112 }); a.sprite.position.set(x, y, z); parent.add(a.sprite);
   return { a, update(v) { a.set(`${desc}: ${node.id} = ${v ? 1 : 0}`, v ? '#7dffa8' : '#ff9a8a'); } };
@@ -40,7 +47,7 @@ class ValveInput extends Device {
     for (let k = 0; k < 4; k++) addMesh(this.wheel, new THREE.CylinderGeometry(0.009, 0.009, this.R * 2, 8), MAT.brass, 0, 0, 0, 0, 0, k * Math.PI / 4 * 2 / 2 + k * Math.PI / 4);
     addMesh(this.wheel, new THREE.SphereGeometry(0.03, 14, 10), MAT.gold);
     addMesh(this.wheel, new THREE.SphereGeometry(0.022, 10, 8), MAT.gold, this.R, 0, 0.02);
-    this.lampM = lamp(g, 0, -0.17, 0.02); this.lbl = inputLabel(g, node, desc, 0, 0.27, 0.02);
+    this.lampM = lamp(g, 0, -0.17, 0.02, 0.016); this.lbl = inputLabel(g, node, desc, 0, 0.27, 0.02);
     tagTargets(this.wheel, this); grabbables.push(this);
   }
   grabCenter(out) { return this.wheel.localToWorld(out.set(0, 0, 0)); }
@@ -54,7 +61,7 @@ class ValveInput extends Device {
   }
   // lasciata la ruota, finisce da sola la corsa verso il fermo più vicino: le dita che si aprono non la fanno tornare indietro
   onRelease(I) { if (this.holder !== I) return; this.holder = null; this.vel = 0; this.rest = 1.6; this.auto = this.angle > this.maxA * 0.5 ? this.maxA : 0; }
-  click() { this.auto = this.node.value ? 0 : this.maxA; synth.play('squeak', 0.6, 1, this.group.getWorldPosition(new V3())); }
+  click() { this.auto = this.node.value ? 0 : this.maxA; synth.play('squeak', 0.9, 1, this.group.getWorldPosition(new V3())); }
   touch(touches) {
     if (this.holder || this.rest > 0 || !this.active()) return;
     for (const t of touches) { if (!t.index) continue; this.local(t.pos, _v4); const r = Math.hypot(_v4.x, _v4.y); if (Math.abs(r - this.R) < 0.035 && Math.abs(_v4.z - 0.05) < 0.05 && r > 0.02) { this.localVel(t.vel, _v5); const vt = (-_v4.y * _v5.x + _v4.x * _v5.y) / r; if (Math.abs(vt) > 0.08) { this.vel = clamp(vt / this.R, -5.5, 5.5); this.auto = null; } } }
@@ -62,7 +69,7 @@ class ValveInput extends Device {
   update(dt) {
     this.rest = Math.max(0, this.rest - dt); if (!this.holder && this.auto === null && Math.abs(this.vel) < 0.25 && this.angle > 0.01 && this.angle < this.maxA - 0.01) this.auto = this.angle > this.maxA * 0.5 ? this.maxA : 0;
     if (!this.holder) { if (this.auto !== null) { const d = this.auto - this.angle; this.angle += Math.sign(d) * Math.min(Math.abs(d), dt * 6); if (Math.abs(d) < 0.01) this.auto = null; } else { this.angle = clamp(this.angle + this.vel * dt, 0, this.maxA); this.vel *= Math.exp(-4 * dt); } }
-    if (Math.abs(this.vel) > 1.5) { this.sqT = (this.sqT || 0) - dt; if (this.sqT <= 0) { this.sqT = 0.35; synth.play('squeak', 0.35, rnd(0.9, 1.2), this.group.getWorldPosition(_v4)); } }
+    if (Math.abs(this.vel) > 1.5) { this.sqT = (this.sqT || 0) - dt; if (this.sqT <= 0) { this.sqT = 0.35; synth.play('squeak', 0.7, rnd(0.9, 1.2), this.group.getWorldPosition(_v4)); } }
     this.wheel.rotation.z = this.angle; this.setValue(this.angle > this.maxA * 0.5); setLamp(this.lampM, this.node.value); this.lbl.update(this.node.value);
   }
 }
@@ -79,7 +86,7 @@ class ButtonPair extends Device {
       const btn = { radius: 0.06, fine: true, wasInside: false, cool: 0, center: new V3(), cap, v, getCenter: () => cap.localToWorld(btn.center.set(0, 0.03, 0)), press: () => { if (!this.active() || btn.cool > 0) return false; this.caps.forEach(b => { b.cool = 0.3; }); cap.position.y = 0.035; synth.play('click', 0.8, v ? 1.2 : 0.9, btn.getCenter()); this.setValue(!!v); return true; }, click: () => btn.press() };
       cap.userData.target = btn; rayTargets.push(cap); pokeables.push(btn); this.caps.push(btn);
     });
-    this.lampM = lamp(g, 0, 0.05, -0.065, 0.022); this.lbl = inputLabel(g, node, desc, 0, 0.27, 0);
+    this.lampM = lamp(g, 0, 0.027, -0.058, 0.013, true); this.lbl = inputLabel(g, node, desc, 0, 0.27, 0);
   }
   update(dt) { for (const b of this.caps) { b.cool = Math.max(0, b.cool - dt); b.cap.position.y += (b.cap.userData.base - b.cap.position.y) * Math.min(1, dt * 8); b.cap.material.emissiveIntensity = (b.v === 1) === this.node.value ? 0.9 : 0.12; } setLamp(this.lampM, this.node.value); this.lbl.update(this.node.value); }
 }
@@ -94,7 +101,7 @@ class KeySwitch extends Device {
     addMesh(this.key, new THREE.TorusGeometry(0.032, 0.01, 10, 24), MAT.gold, 0, 0.0, 0.065, 0, Math.PI / 2, Math.PI / 2);
     addMesh(this.key, rbox(0.02, 0.07, 0.02, 0.008), MAT.gold, 0, 0, 0.065);
     addMesh(this.key, new THREE.SphereGeometry(0.012, 10, 8), MAT.berry, 0, 0.035, 0.065);
-    this.lampM = lamp(g, 0, -0.12, 0.02); this.lbl = inputLabel(g, node, desc, 0, 0.21, 0.02);
+    this.lampM = lamp(g, 0, -0.12, 0.02, 0.014); this.lbl = inputLabel(g, node, desc, 0, 0.21, 0.02);
     tagTargets(this.key, this); grabbables.push(this); this.wasTouch = false;
   }
   roll(I) { if (I.isMouse) return -I.pos.x * 12; this.group.getWorldQuaternion(_q2); _q2.invert().multiply(I.quat); _v4.set(1, 0, 0).applyQuaternion(_q2); return Math.atan2(_v4.y, _v4.x); }
@@ -119,7 +126,7 @@ class CandyLever extends Device {
     addMesh(g, rbox(0.12, 0.035, 0.16, 0.015), MAT.gold, 0, 0.017, 0); addMesh(g, rbox(0.02, 0.006, 0.12, 0.003), MAT.black, 0, 0.036, 0);
     this.pivot = new THREE.Group(); this.pivot.position.y = 0.035; g.add(this.pivot);
     addMesh(this.pivot, new THREE.CylinderGeometry(0.014, 0.016, LR, 14), MAT.candy, 0, LR / 2, 0);
-    this.knobMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: COL_FALSE, emissiveIntensity: 1.4, toneMapped: false });
+    this.knobMat = gemma();
     addMesh(this.pivot, new THREE.SphereGeometry(0.036, 24, 16), this.knobMat, 0, LR, 0);
     for (const [z, txt, c] of [[0.06, '1', CSS_TRUE], [-0.06, '0', CSS_FALSE]]) { const t = new TextSprite(txt, { size: 0.03, w: 64, h: 64, bg: null, color: c }); t.sprite.position.set(0.075, 0.045, z); g.add(t.sprite); }
     this.lbl = inputLabel(g, node, desc, 0, 0.33, 0); tagTargets(this.pivot, this); grabbables.push(this);
@@ -146,7 +153,7 @@ class CandyLever extends Device {
     if (!this.holder) { const s = Math.sign(this.theta) || 1; this.w += s * 30 * dt; this.w *= Math.exp(-3 * dt); this.theta += this.w * dt; }
     if (this.theta > LMAX) { if (this.w > 1.5) synth.play('relay', 0.5, 1, this.grabCenter(_v4)); this.theta = LMAX; this.w = -this.w * 0.25; }
     if (this.theta < -LMAX) { if (this.w < -1.5) synth.play('relay', 0.5, 1, this.grabCenter(_v4)); this.theta = -LMAX; this.w = -this.w * 0.25; }
-    this.pivot.rotation.x = this.theta; this.setValue(this.theta > 0); this.knobMat.emissive.setHex(this.node.value ? COL_TRUE : COL_FALSE); this.lbl.update(this.node.value);
+    this.pivot.rotation.x = this.theta; this.setValue(this.theta > 0); setGemma(this.knobMat, this.node.value, 0.5); this.lbl.update(this.node.value);
   }
 }
 // grande pulsante a scatto: premi una volta = 1, premi ancora = 0
@@ -154,18 +161,17 @@ class ToggleButton extends Device {
   constructor(frame, pos, node, desc) {
     super(frame, pos, node); const g = this.group;
     addMesh(g, new THREE.CylinderGeometry(0.085, 0.095, 0.05, 28), MAT.gold, 0, 0.025, 0);
-    this.capMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: COL_FALSE, emissiveIntensity: 1.3, toneMapped: false });
-    this.cap = addMesh(g, new THREE.CylinderGeometry(0.07, 0.072, 0.05, 28), this.capMat, 0, 0.075, 0);
+    this.capMat = gemma(); this.cap = addMesh(g, CUPOLA, this.capMat, 0, 0.075, 0); { const l = addMesh(this.cap, new THREE.PlaneGeometry(0.066, 0.066), letteraMat(node.id), 0, 0.0425, 0, -Math.PI / 2); l.raycast = () => {}; }
     this.lbl = inputLabel(g, node, desc, 0, 0.27, 0);
     this.btn = { radius: 0.075, wasInside: false, cool: 0, center: new V3(), getCenter: () => this.cap.localToWorld(this.btn.center.set(0, 0.03, 0)), press: () => { if (!this.active() || this.btn.cool > 0) return false; this.btn.cool = 0.35; synth.play('click', 0.8, 1, this.btn.getCenter()); this.setValue(!this.node.value); return true; }, click: () => this.btn.press() };
     this.cap.userData.target = this.btn; rayTargets.push(this.cap); pokeables.push(this.btn);
   }
-  update(dt) { this.btn.cool = Math.max(0, this.btn.cool - dt); const ty = this.node.value ? 0.06 : 0.078; this.cap.position.y += (ty - this.cap.position.y) * Math.min(1, dt * 12); this.capMat.emissive.setHex(this.node.value ? COL_TRUE : COL_FALSE); this.lbl.update(this.node.value); }
+  update(dt) { this.btn.cool = Math.max(0, this.btn.cool - dt); const ty = this.node.value ? 0.06 : 0.078; this.cap.position.y += (ty - this.cap.position.y) * Math.min(1, dt * 12); setGemma(this.capMat, this.node.value, 0.4); this.lbl.update(this.node.value); }
 }
 // giocattolo a molla che si accende e si spegne con un tocco (tamburo, trombetta)
 class ToyInput extends Device {
   constructor(frame, pos, node, desc, build) {
-    super(frame, pos, node); this.body = new THREE.Group(); this.group.add(this.body); addMesh(this.group, new THREE.CylinderGeometry(0.115, 0.13, 0.03, 40), MAT.darkWood, 0, 0.015, 0); addMesh(this.group, new THREE.TorusGeometry(0.122, 0.006, 8, 48), MAT.gold, 0, 0.03, 0, Math.PI / 2); this.anim = build(this.body); this.lampM = lamp(this.group, 0, 0.03, 0.135, 0.016); this.lbl = inputLabel(this.group, node, desc, 0, 0.4, 0); this.t = 0; this.k = 0;
+    super(frame, pos, node); this.body = new THREE.Group(); this.group.add(this.body); addMesh(this.group, new THREE.CylinderGeometry(0.115, 0.13, 0.03, 40), MAT.darkWood, 0, 0.015, 0); addMesh(this.group, new THREE.TorusGeometry(0.122, 0.006, 8, 48), MAT.gold, 0, 0.03, 0, Math.PI / 2); this.anim = build(this.body); this.lampM = lamp(this.group, 0, 0.022, 0.13, 0.011); this.lbl = inputLabel(this.group, node, desc, 0, 0.4, 0); this.t = 0; this.k = 0;
     this.btn = { radius: 0.105, wasInside: false, cool: 0, center: new V3(), getCenter: () => this.group.localToWorld(this.btn.center.set(0, 0.115, 0)), press: () => { if (!this.active() || this.btn.cool > 0) return false; this.btn.cool = 0.45; this.setValue(!this.node.value); return true; }, click: () => this.btn.press() };
     { const h = addMesh(this.group, new THREE.CylinderGeometry(0.125, 0.125, 0.28, 16), new THREE.MeshBasicMaterial({ visible: false }), 0, 0.14, 0); tagTargets(h, this.btn); } // zona sensibile comoda per mouse e raggio
     tagTargets(this.body, this.btn); pokeables.push(this.btn);
@@ -177,7 +183,7 @@ class SackInput extends Device {
   constructor(frame, pos, node, desc, mat, giftHome, giftIdx) {
     super(frame, pos, node); const g = this.group, H = 0.8; this.locked = false; this.item = null; this.auto = null;
     const sg = latheS([[0.001, 0], [0.2, 0.01], [0.235, 0.2], [0.21, 0.5], [0.165, 0.68], [0.18, 0.74], [0.2, 0.8]], 64, 60); crease(sg, 0.03, 5, 9); const m = mat.clone(); m.userData = {}; patch(m, mat.userData.fx); m.side = THREE.DoubleSide; addMesh(g, sg, m); addMesh(g, new THREE.TorusGeometry(0.17, 0.012, 10, 48), MAT.gold, 0, 0.68, 0, Math.PI / 2);
-    this.lampM = lamp(g, 0, 0.6, 0.2, 0.022); this.lbl = inputLabel(g, node, desc, 0, 1.18, 0); this.slot = new V3(); this.H = H; frame.updateMatrixWorld(true); g.updateMatrixWorld(true); g.localToWorld(this.slot.set(0, H + 0.015, 0));
+    this.lampM = lamp(g, 0, 0.6, 0.2, 0.017); this.lbl = inputLabel(g, node, desc, 0, 1.18, 0); this.slot = new V3(); this.H = H; frame.updateMatrixWorld(true); g.updateMatrixWorld(true); g.localToWorld(this.slot.set(0, H + 0.015, 0));
     this.gift = new Prop({ name: 'Pacco', kind: 'pacco', noPush: true, mesh: giftBox(0.17, 0.15, 0.17, giftIdx, giftIdx + 1), half: [0.085, 0.075, 0.085], mass: 0.25, sound: 'soft', area: 'factory', respawn: 3, home: { pos: giftHome, quat: frame.getWorldQuaternion(new Q()) } }); this.gift.onClick = p => { if (p.state === 'socket') p.respawnHome(true); else this.put(p); };
     SACKS.push(this);
   }

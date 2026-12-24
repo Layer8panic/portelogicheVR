@@ -161,21 +161,24 @@ class Character {
     else if (m === 'dance' && this.danceStyle === 1) {
       // twist: anche che ruotano, braccia piegate, ginocchia morbide
       const w = Math.sin(T * 6); Object.assign(target, { y: -0.03 * s + 0.02 * Math.abs(w) * s, yaw: 0.5 * w, twist: -0.6 * w, sLz: 0.9, sRz: -0.9, sLx: -0.6, sRx: -0.6, eL: -1.6, eR: -1.6, kL: 0.35 + 0.2 * w, kR: 0.35 - 0.2 * w, lLx: -0.2, lRx: -0.2, hp: 0.08 * Math.sin(T * 12), mouth: 0.4 });
-      if (Math.abs(w) > 0.98 && this.jingleT <= 0 && this.kind === 'elf') { this.jingleT = 0.4; synth.play('jingle', 0.1, rnd(0.9, 1.2), this.headWorld(_v4)); }
+      if (Math.abs(w) > 0.98 && this.jingleT <= 0 && this.kind === 'elf') { this.jingleT = 0.4; synth.play('jingle', 0.28, rnd(0.9, 1.2), this.headWorld(_v4)); }
     } else if (m === 'dance' && this.danceStyle === 2) {
       // calcetti alternati con le mani sui fianchi
       const ph = T * 4.5, kick = Math.max(0, Math.sin(ph)), kick2 = Math.max(0, -Math.sin(ph)), b = Math.abs(Math.sin(ph));
       Object.assign(target, { y: b * 0.06 * s, sLz: 0.75, sRz: -0.75, sLx: 0.25, sRx: 0.25, eL: -2.0, eR: -2.0, lLx: -1.0 * kick, kL: 0.2 * kick, lRx: -1.0 * kick2, kR: 0.2 * kick2, hy: 0.3 * Math.sin(ph * 0.5), sway: 0.08 * Math.sin(ph), mouth: 0.5 });
-      if (b < 0.1 && this.hopPrev >= 0.1 && this.kind === 'elf' && this.jingleT <= 0) { this.jingleT = 0.3; synth.play('jingle', 0.1, rnd(0.9, 1.2), this.headWorld(_v4)); } this.hopPrev = b;
+      if (b < 0.1 && this.hopPrev >= 0.1 && this.kind === 'elf' && this.jingleT <= 0) { this.jingleT = 0.3; synth.play('jingle', 0.28, rnd(0.9, 1.2), this.headWorld(_v4)); } this.hopPrev = b;
     }
     else if (m === 'dance') {
       const b = Math.abs(Math.sin(T * 5.5)); Object.assign(target, { y: b * 0.08 * s, yaw: Math.sin(T * 2.75) * 0.6, sLz: 2.3 + 0.5 * Math.sin(T * 5.5), sRz: -2.3 - 0.5 * Math.sin(T * 5.5 + Math.PI), eL: -0.6 - 0.4 * Math.sin(T * 5.5), eR: -0.6 - 0.4 * Math.cos(T * 5.5), lLx: -0.35 * Math.max(0, Math.sin(T * 5.5)), kL: 0.7 * Math.max(0, Math.sin(T * 5.5)), lRx: -0.35 * Math.max(0, -Math.sin(T * 5.5)), kR: 0.7 * Math.max(0, -Math.sin(T * 5.5)), mouth: 0.5 });
       if (this.spin <= 0 && Math.random() < dt * 0.25) this.spin = TAU;
-      if (b < 0.15 && this.hopPrev >= 0.15 && this.kind === 'elf' && this.jingleT <= 0) { this.jingleT = 0.3; synth.play('jingle', 0.12, rnd(0.9, 1.2), this.headWorld(_v4)); }
+      if (b < 0.15 && this.hopPrev >= 0.15 && this.kind === 'elf' && this.jingleT <= 0) { this.jingleT = 0.3; synth.play('jingle', 0.32, rnd(0.9, 1.2), this.headWorld(_v4)); }
       this.hopPrev = b;
     } else if (m === 'cheer') { const b = Math.abs(Math.sin(T * 6)); Object.assign(target, { y: b * 0.12 * s, sLz: 2.7, sRz: -2.7, eL: -0.3 + 0.3 * Math.sin(T * 12), eR: -0.3 + 0.3 * Math.cos(T * 12), kL: b * 0.4, kR: b * 0.4, mouth: 0.6 }); }
     else if (m === 'wave') { Object.assign(target, { sRz: -2.5, sRx: -0.2, eR: -0.5 + 0.45 * Math.sin(T * 9), sway: 0.06 * Math.sin(T * 4.5) }); }
     else if (m === 'work') { Object.assign(target, { sRx: -1.0 - 0.6 * Math.max(0, Math.sin(T * 6)), eR: -0.9, lean: 0.12, sLx: -0.6, eL: -1.0 }); }
+    else if (m === 'sad') { // il suo reparto è fermo: testa bassa, un sospiro, una grattatina al cappello
+      const q = (T * 0.19 + this.phase) % 1, sg2 = smooth(clamp(q / 0.12, 0, 1)) * (1 - smooth(clamp((q - 0.16) / 0.14, 0, 1))), gr = smooth(clamp((q - 0.55) / 0.06, 0, 1)) * (1 - smooth(clamp((q - 0.78) / 0.06, 0, 1)));
+      Object.assign(target, { hpAdd: 0.42 - 0.3 * sg2, hyOff: 0.34 * Math.sin(T * 0.55), lean: 0.13 - 0.12 * sg2, sLx: 0.1, sLz: 0.06, eL: -0.12, sRx: 0.1 - 0.1 * gr, sRz: -0.06 - 2.45 * gr, eR: -0.12 - 1.5 * gr + 0.25 * gr * Math.sin(T * 17), kL: 0.12, kR: 0.12, y: -0.012 * s, sway: 0.03 * Math.sin(T * 0.6) }); target.breath = 1 + 0.012 * Math.sin(T * 1.2) + 0.05 * sg2; }
     else if (m === 'hold' || m === 'sithold') { // tiene una tazza o un biscotto davanti al petto; toast = lo alza per brindare
       const k = this.toast || 0, talk = this.talking > 0 ? 1 : 0; Object.assign(target, { sRx: -0.42 - 0.8 * k, eR: -1.22 + 0.3 * k, sRz: -0.1 - 0.1 * k }); if (this.twoHands) Object.assign(target, { sLx: -0.42 - 0.8 * k, eL: -1.22 + 0.3 * k, sLz: 0.1 + 0.1 * k }); else if (talk) Object.assign(target, { sLx: -0.5 + 0.2 * Math.sin(T * 2.3), eL: -0.95 + 0.25 * Math.sin(T * 3.1), sLz: 0.32 }); else if (m === 'sithold') Object.assign(target, { sLx: -0.42, eL: -0.75, sLz: 0.2 });
       if (m === 'sithold') Object.assign(target, { lLx: -1.45, lRx: -1.45, kL: 1.45, kR: 1.45, y: -this.hipY * 0.42 });
@@ -206,7 +209,7 @@ class Character {
       this.blipT -= dt; if (this.useBlips && this.blipT <= 0 && this.blipN < (this.kind === 'santa' ? 3 : 4)) { this.blipT = this.kind === 'santa' ? 0.24 : 0.13; this.blipN++; voice.blip(this); }
       if (this.talking <= 0) this.hush(); }
     // sguardo verso il giocatore
-    if (head && m !== 'walk') {
+    if (head && m !== 'walk' && m !== 'sad') {
       this.root.updateMatrixWorld(); const l = this.root.worldToLocal(_v5.copy(head)); l.y -= this.headY; const yawT = Math.atan2(l.x, l.z);
       if (this.turnToPlayer && (m === 'idle' || m === 'wave' || m === 'cheer') && Math.abs(yawT) > 0.55 && !this.seat) this.root.rotation.y += clamp(yawT * 2.2, -1.6, 1.6) * dt;
       target.hy = clamp(yawT - target.yaw, -1.0, 1.0); target.hp += clamp(-Math.atan2(l.y, Math.hypot(l.x, l.z)), -0.45, 0.45);
@@ -214,7 +217,7 @@ class Character {
     if (this.laughT > 0) { this.laughT -= dt; const k = Math.min(1, this.laughT); target.lean -= 0.18 * k; target.hp -= 0.22 * k; target.breath += 0.05 * k * Math.sin(T * 26); target.mouth = Math.max(target.mouth, 0.9 * k); if (m === 'idle' || m === 'talk') { target.sLx = -0.7 * k; target.sRx = -0.7 * k; target.eL = -1.2 * k; target.eR = -1.2 * k; } }
     if (this.spin > 0) { const st = Math.min(this.spin, dt * 8); this.spin -= st; this.root.rotation.y += st; }
     this.jingleT -= dt;
-    if (target.hyOff) target.hy = clamp(target.hy + target.hyOff, -1.2, 1.2);
+    if (target.hyOff) target.hy = clamp(target.hy + target.hyOff, -1.2, 1.2); if (target.hpAdd) { target.hp += target.hpAdd; delete target.hpAdd; }
     // ogni giunto è una molla smorzata: parte e si ferma con dolcezza, senza scatti quando cambia gesto
     const S1 = this.sv || (this.sv = {}), n = dt > 0.024 ? 3 : 2, hh = dt / n; for (const key in target) { if (key === 'hyOff') continue; if (P[key] === undefined) P[key] = target[key]; const w = key === 'mouth' ? 38 : key === 'y' || key === 'breath' ? 26 : key[0] === 'h' ? 9 : m === 'walk' || m === 'dance' || m === 'cheer' ? 19 : 11.5; let v = S1[key] || 0, x = P[key]; for (let q = 0; q < n; q++) { v = (v + w * w * (target[key] - x) * hh) / (1 + 2 * w * hh + w * w * hh * hh); x += v * hh; } S1[key] = v; P[key] = x; }
     // applicazione allo scheletro
@@ -279,13 +282,13 @@ function buildSanta(c) {
   c.torso = new THREE.Group(); c.hips.add(c.torso);
   const prof = [[0.001, -0.2], [0.36, -0.18], [0.42, -0.05], [0.445, 0.1], [0.43, 0.25], [0.37, 0.4], [0.27, 0.53], [0.15, 0.6], [0.001, 0.63]];
   addMesh(c.torso, crease(latheS(prof, 128, 110), 0.02, 8, 4, v => 0.35 + 0.9 * Math.exp(-Math.pow((v.y - 0.05) / 0.12, 2)) + 0.5 * smooth((v.y - 0.3) / 0.2)), R);
-  addMesh(c.torso, fluffyTorus(0.365, 0.06, 0.45, 7), F, 0, -0.165, 0, Math.PI / 2);
+  addMesh(c.torso, pelliccia(0.365, 0.06, 0.45, 7), F, 0, -0.165, 0, Math.PI / 2);
   const strip = []; for (let y = -0.15; y <= 0.56; y += 0.04) strip.push(new V3(0, y, profileR(prof, y) - 0.004));
   addMesh(c.torso, taperTube(strip, 0.04, 0.032, 30, 10), F);
   const bR = profileR(prof, 0.05) + 0.006; addMesh(c.torso, new THREE.TorusGeometry(bR, 0.036, 12, 64), MAT.leather, 0, 0.05, 0, Math.PI / 2, 0, 0, 1, 1, 1.25);
   addMesh(c.torso, rbox(0.15, 0.11, 0.035, 0.015), MAT.gold, 0, 0.05, bR + 0.03); addMesh(c.torso, rbox(0.08, 0.05, 0.04, 0.01), std(0x1a1210, 0.35), 0, 0.05, bR + 0.04);
   for (const y of [0.22, 0.34, 0.46]) addMesh(c.torso, new THREE.SphereGeometry(0.018, 10, 8), MAT.gold, 0.042, y, profileR(prof, y) + 0.018);
-  addMesh(c.torso, fluffyTorus(0.15, 0.05, 0.45, 8), F, 0, 0.58, 0, Math.PI / 2);
+  addMesh(c.torso, pelliccia(0.15, 0.05, 0.45, 8), F, 0, 0.58, 0, Math.PI / 2);
   // braccia: le spalle partono dal busto, le maniche si stringono al gomito e si allargano al polso
   const arm = (side) => {
     addMesh(c.torso, new THREE.SphereGeometry(1, 40, 28), R, side * 0.285, 0.44, 0, 0, 0, side * -0.5, 0.15, 0.125, 0.155);
@@ -293,7 +296,7 @@ function buildSanta(c) {
     addMesh(sh, crease(limb(0.116, 0.104, 0.092, 0.31, 48, 44), 0.016, 15, 5, v => smooth((-0.14 - v.y) / 0.1)), R);
     const el = new THREE.Group(); el.position.y = -0.31; sh.add(el);
     addMesh(el, crease(limb(0.092, 0.092, 0.099, 0.21, 48, 40), 0.016, 18, 5, v => smooth((-0.02 - v.y) / 0.06)), R);
-    addMesh(el, fluffyTorus(0.092, 0.04, 0.4, 7, 40, 10), F, 0, -0.245, 0, Math.PI / 2);
+    addMesh(el, pelliccia(0.092, 0.04, 0.4, 7, 40, 10), F, 0, -0.245, 0, Math.PI / 2);
     handOn(el, GLOVE, side, -0.272, 1.45);
     bakeNode(sh); bakeNode(el); return [sh, el];
   };
@@ -304,7 +307,7 @@ function buildSanta(c) {
     addMesh(hp, crease(new THREE.CapsuleGeometry(0.108, 0.24, 24, 48), 0.028, 13, 5), R, 0, -0.18, 0);
     const kn = new THREE.Group(); kn.position.y = -0.4; hp.add(kn);
     addMesh(kn, crease(new THREE.CapsuleGeometry(0.095, 0.2, 24, 48), 0.009, 22, 5, v => smooth((0.02 - v.y) / 0.06)), BOOT, 0, -0.13, 0);
-    addMesh(kn, fluffyTorus(0.1, 0.035, 0.4, 7, 40, 10), F, 0, -0.02, 0, Math.PI / 2);
+    addMesh(kn, pelliccia(0.1, 0.035, 0.4, 7, 40, 10), F, 0, -0.02, 0, Math.PI / 2);
     addMesh(kn, new THREE.SphereGeometry(0.1, 48, 32), BOOT, 0, -0.33, 0.06, 0, 0, 0, 0.95, 0.62, 1.55);
     addMesh(kn, rbox(0.17, 0.03, 0.32, 0.012), std(0x2a1a10, 0.6), 0, -0.375, 0.06);
     bakeNode(hp); bakeNode(kn); return [hp, kn];
@@ -327,7 +330,7 @@ function buildSanta(c) {
   { const m = addMesh(h, beardGeo(profileCurve(prof)), BEARD.clone()); m.material.userData = { fur: BEARD.userData.fur }; m.material.vertexColors = true; m.userData.keep = true; c.beard = { value: new THREE.Matrix4() }; const fur = addFur(m, BEARD.userData.fur); beardBend(m.material, c.beard); beardBend(fur.material, c.beard); m.material.side = THREE.DoubleSide; }
   for (const sx of [-1, 1]) addMesh(h, whiskerGeo(sx), BEARD);
   addMesh(h, fluffy(0.17, 0.07, 6, 72, 54, 9), HAIRS, 0, 0.13, -0.045, 0, 0, 0, 1.02, 0.86, 0.86);
-  addMesh(h, fluffyTorus(0.158, 0.048, 0.45, 8), F, 0, 0.275, -0.01, Math.PI / 2 - 0.12);
+  addMesh(h, pelliccia(0.158, 0.048, 0.45, 8), F, 0, 0.275, -0.01, Math.PI / 2 - 0.12);
   const hat = addMesh(h, crease(bentCone(0.168, 0.44, 0.2, 0.16, 96, 72), 0.022, 11, 6), R, 0, 0.28, -0.02, -0.12, 0, -0.12);
   addMesh(hat, fluffy(0.058, 0.25, 6, 20, 16, 5), F, 0.2, 0.44 - 0.16, 0);
   bakeNode(hat); bakeNode(h); c.addJiggle(hat, 1.2, 45, 5);
@@ -395,7 +398,7 @@ function buildElf(c, o) {
   addMesh(c.torso, new THREE.TorusGeometry(0.158, 0.018, 10, 48), MAT.leather, 0, 0.03, 0, Math.PI / 2);
   tl.push([rbox(0.06, 0.045, 0.02, 0.008).translate(0, 0.03, 0.172), 0xd9a441], [rbox(0.036, 0.024, 0.022, 0.004).translate(0, 0.03, 0.1725), 0x1a1210]);
   // colletto di feltro: le punte scendono sulle spalle e finiscono con un sonaglio
-  if (K.job === 'neve') addMesh(c.torso, fluffyTorus(0.098, 0.034, 0.4, 7, 56, 14).scale(1, 1, 0.8), MAT.fur, 0, 0.274, 0.004, Math.PI / 2);
+  if (K.job === 'neve') addMesh(c.torso, pelliccia(0.098, 0.034, 0.4, 7, 56, 14).scale(1, 1, 0.8), MAT.fur, 0, 0.274, 0.004, Math.PI / 2);
   else { addMesh(c.torso, collarGeo(), HAT, 0, 0.297, 0); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; tl.push([new THREE.SphereGeometry(0.0105, 12, 9).translate(Math.sin(a) * 0.163, 0.226, Math.cos(a) * 0.163), 0xd9a441]); } }
   if (!['falegname', 'dolci'].includes(K.job)) for (const y of [0.1, 0.16]) tl.push([new THREE.SphereGeometry(0.012, 12, 9).scale(1, 1, 0.6).translate(K.job === 'treno' ? 0.022 : 0, K.job === 'neve' ? y - 0.02 : y, profileR([[0.165, 0.0], [0.155, 0.1], [0.14, 0.2]], y) + 0.005), 0xd9a441]);
   const arm = (side) => {
@@ -404,7 +407,7 @@ function buildElf(c, o) {
     addMesh(sh, crease(limb(0.054, 0.049, 0.036, 0.14, 32, 30), 0.005, 34, 14, v => smooth((-0.05 - v.y) / 0.04)), TUN);
     const el = new THREE.Group(); el.position.y = -0.14; sh.add(el);
     addMesh(el, crease(limb(0.036, 0.036, 0.042, 0.082, 32, 26), 0.005, 40, 14, v => smooth((-0.015 - v.y) / 0.03)), TUN);
-    addMesh(el, fluffyTorus(0.037, 0.0165, 0.35, 8, 32, 8), MAT.fur, 0, -0.1, 0, Math.PI / 2);
+    addMesh(el, pelliccia(0.037, 0.0165, 0.35, 8, 32, 8), MAT.fur, 0, -0.1, 0, Math.PI / 2);
     handOn(el, S, side, -0.108, 0.78);
     bakeNode(sh); bakeNode(el); return [sh, el];
   };
@@ -434,7 +437,7 @@ function buildElf(c, o) {
   elfHair(h, K.hair, HAIR); const bend = 0.18 + (o.look % 3) * 0.05; let hat;
   if (K.hat === 'capotreno') { hat = new THREE.Group(); hat.position.set(0, 0.25, 0); hat.rotation.x = -0.06; h.add(hat); const N = new THREE.MeshPhysicalMaterial({ color: 0x14264a, roughness: 0.7, sheen: 0.4 }); addMesh(hat, latheS([[0.156, -0.012], [0.16, 0.02], [0.158, 0.06], [0.178, 0.1], [0.182, 0.112], [0.17, 0.122], [0.08, 0.128], [0.001, 0.129]], 56, 40), N); { const vg = new THREE.CylinderGeometry(0.212, 0.212, 0.008, 40, 1, false, -1.05, 2.1), q = vg.attributes.position; for (let i = 0; i < q.count; i++) { const z = q.getZ(i); q.setY(i, q.getY(i) - 0.55 * Math.max(0, z - 0.13)); } vg.computeVertexNormals(); addMesh(hat, vg, MAT.black, 0, 0.0, 0.0); } addMesh(hat, tinted([[new THREE.TorusGeometry(0.161, 0.008, 8, 56).scale(1, 1, 1.6).rotateX(Math.PI / 2).translate(0, 0.028, 0), 0xd9a441], [new THREE.CylinderGeometry(0.026, 0.026, 0.01, 26).rotateX(Math.PI / 2).translate(0, 0.066, 0.162), 0xd9a441], [starGeo(0.018, 0.006).translate(0, 0.066, 0.17), 0xb01a22]]), TOY_MAT); }
   else if (K.hat === 'cuoco') { hat = new THREE.Group(); hat.position.set(0, 0.245, 0); hat.rotation.set(-0.08, 0, -0.06); h.add(hat); const W = cloth(0xeee6d8, { ds: 5, sheen: 0.4 }), puff = new THREE.SphereGeometry(1, 56, 30), q = puff.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), a = Math.atan2(z, x), k = 1 + 0.055 * Math.cos(a * 11) * (1 - y * y * 0.6); q.setXYZ(i, x * 0.19 * k, y * 0.105 + 0.03 * y * y, z * 0.19 * k); } puff.computeVertexNormals(); addMesh(hat, puff, W, 0, 0.165, 0); const band = new THREE.CylinderGeometry(0.157, 0.155, 0.1, 64, 4, true), b = band.attributes.position; for (let i = 0; i < b.count; i++) { const a = Math.atan2(b.getZ(i), b.getX(i)), k = 1 + 0.012 * Math.cos(a * 22); b.setX(i, b.getX(i) * k); b.setZ(i, b.getZ(i) * k); } band.computeVertexNormals(); addMesh(hat, band, W, 0, 0.045, 0); addMesh(hat, new THREE.TorusGeometry(0.157, 0.0065, 8, 56), MAT.red, 0, 0.02, 0, Math.PI / 2); }
-  else { addMesh(h, fluffyTorus(0.148, 0.03, 0.4, 9), MAT.fur, 0, 0.25, 0, Math.PI / 2 - 0.08); hat = addMesh(h, crease(bentCone(0.154, 0.4, bend, 0.22, IS_LITE ? 48 : 72, IS_LITE ? 34 : 56), 0.012, 15, 8), HAT, 0, 0.255, 0, -0.08, 0, -0.1); addMesh(hat, new THREE.SphereGeometry(0.026, 14, 10), MAT.gold, bend, 0.4 - 0.22, 0); }
+  else { addMesh(h, pelliccia(0.148, 0.03, 0.4, 9), MAT.fur, 0, 0.25, 0, Math.PI / 2 - 0.08); hat = addMesh(h, crease(bentCone(0.154, 0.4, bend, 0.22, IS_LITE ? 48 : 72, IS_LITE ? 34 : 56), 0.012, 15, 8), HAT, 0, 0.255, 0, -0.08, 0, -0.1); addMesh(hat, new THREE.SphereGeometry(0.026, 14, 10), MAT.gold, bend, 0.4 - 0.22, 0); }
   elfTools(K.job, tl, hl); addMesh(c.torso, tinted(tl), TOY_MAT).userData.keep = true; if (hl.length) addMesh(h, tinted(hl), TOY_MAT).userData.keep = true;
   bakeNode(c.torso); bakeNode(h); if (hat.isGroup) bakeNode(hat); c.addJiggle(hat, hat.isGroup ? 0.35 : 1.6, 38, 4); for (const e of c.earMeshes) { c.addJiggle(e, 0.5, 90, 8); c.jiggles[c.jiggles.length - 1].ear = true; }
   c.root.scale.setScalar(s);

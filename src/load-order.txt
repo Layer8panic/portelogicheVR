@@ -20,6 +20,11 @@ game/16-board.js
 world/17-house.js
 world/18-factory.js
 game/18b-dono.js
+world/18a-parti.js
+world/18e-linea.js
+world/18f-festa.js
+world/18g-comparse.js
+game/18d-quadro.js
 game/19-stations.js
 game/19b-lab.js
 game/19c-missioni.js
