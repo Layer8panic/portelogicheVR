@@ -31,8 +31,8 @@ const speaking = () => santa.talking > 0 || elves.some(e => e.talking > 0);
 // salta la battuta: tasto A del controller destro, Invio sul PC, "Salta" nel pannello del docente
 function skipLine() { if (game.cur && (Array.isArray(game.cur) || (game.cur.wait !== undefined && !game.cur.until))) nextItem(); else [santa, ...elves].forEach(c => { if (c.talking > 0) c.hush(); }); }
 // transizione con dissolvenza verso una posa
-function travel(area, x, z, yaw, after) {
-  loco.fade = 0.001; loco.pending = { area, x, z, yaw, after }; synth.play('magic', 0.5);
+function travel(area, x, z, yaw, after, view) {
+  loco.fade = 0.001; loco.pending = { area, x, z, yaw, after, ...view }; synth.play('magic', 0.5);
 }
 function applyTravel(p) {
   if (!p.stay) { tweens.length = 0; setArea(p.area); } game.pose = { area: p.area, x: p.x, z: p.z, yaw: p.yaw };
@@ -44,7 +44,7 @@ function applyTravel(p) {
   rig.updateMatrixWorld(true); headPos(_v4); rig.position.x += p.x - _v4.x; rig.position.z += p.z - _v4.z;
   for (const I of inters) if (I.held) { if (I.held.onRelease) I.held.onRelease(I); I.held = null; }
   // al PC si guarda da un passo più indietro e un poco in giù, così entrano insieme banco, macchina e albero
-  if (!renderer.xr.isPresenting) { const F = p.area === 'factory', back = F ? 0.42 : 0, pit = F ? -0.2 : p.area === 'house' ? -0.1 : 0.06; rig.position.x += Math.sin(p.yaw) * back; rig.position.z += Math.cos(p.yaw) * back; camera.position.set(0, F ? 1.68 : 1.6, 0); rig.updateMatrixWorld(true); const w = headPos(_v4); controls.target.copy(rig.worldToLocal(_v5.set(w.x - Math.sin(p.yaw) * Math.cos(pit) * 0.05, w.y + Math.sin(pit) * 0.05, w.z - Math.cos(p.yaw) * Math.cos(pit) * 0.05))); controls.update(); }
+  if (!renderer.xr.isPresenting) { const F = p.area === 'factory', back = p.back ?? (F ? 0.6 : 0), side = p.side ?? (F && game.stIdx >= 0 ? 0.075 : 0), pit = p.pit ?? (F ? -0.2 : p.area === 'house' ? -0.1 : 0.06); rig.position.x += Math.sin(p.yaw) * back; rig.position.z += Math.cos(p.yaw) * back; camera.position.set(0, F ? 1.68 : 1.6, 0); rig.updateMatrixWorld(true); const w = headPos(_v4); controls.target.copy(rig.worldToLocal(_v5.set(w.x - Math.sin(p.yaw + side) * Math.cos(pit) * 0.05, w.y + Math.sin(pit) * 0.05, w.z - Math.cos(p.yaw + side) * Math.cos(pit) * 0.05))); controls.update(); }
   relight(); if (p.after) p.after();
 }
 function setArea(a) {
@@ -67,9 +67,9 @@ function placeStationCast(st) {
   st.compLocal.forEach((c, j) => { const p = st.L(c.x, 0, c.z); placeElf(7 + j, p, faceTo(p.x, p.z, P)); }); santa.root.visible = false;
 }
 function setProgress(n) { stations.forEach((s, k) => { s.reset(); if (k < n) s.setSolved(); }); tree.set(n, true); tree.star(0); }
-function hideButtons() { [restartBtn, labBtn, lab.again].forEach(b => b && b.hide()); quizButtons(false); }
+function hideButtons() { [restartBtn, labBtn, lab.again].forEach(b => b && b.hide()); quizButtons(false); if (mis.on) mis.stop(); else if (mis.btn) mis.btn.hide(); }
 function startIntro() {
-  consegna.off(); dono.hide(); dono.color = 0; dono.sym = 0;   hideAllBubbles(); hideButtons(); setProgress(0); team.reset(); Object.assign(game, { ate: false, endShown: false, guess: 0, asked: 0, phase: 'intro', stIdx: -1 }); endPanel.visible = false; magicDoor.target = 0.3;
+  registro.apri();  consegna.off(); dono.hide(); dono.color = 0; dono.sym = 0;   hideAllBubbles(); hideButtons(); setProgress(0); team.reset(); Object.assign(game, { ate: false, endShown: false, guess: 0, asked: 0, phase: 'intro', stIdx: -1 }); endPanel.visible = false; magicDoor.target = 0.3;
   music.play('ufficio', 0.26); const P = poseLook(0.5, 0.35, -0.35, -2.6);
   travel('house', P.x, P.z, P.yaw, () => {
     placeSanta(0, -3.2, 0); elves.forEach(e => { e.root.visible = false; });
@@ -78,9 +78,9 @@ function startIntro() {
   });
 }
 function goStation(i) {
-  const st = stations[i]; game.phase = 'travel'; game.stIdx = i; hideAllBubbles(); hideButtons(); st.reset(); dono.hide(); const P = st.pose();
+  const st = stations[i]; game.phase = 'travel'; game.stIdx = i; hideAllBubbles(); hideButtons(); st.reset(); st.aiuti = 0; st.previsione = ''; dono.hide(); registro.dentro(i); const P = st.pose();
   travel('factory', P.x, P.z, P.yaw, () => {
-    game.phase = 'play'; st.stage = 'scopri'; st.ready = false; placeStationCast(st); board.group.visible = true; board.place(st); board.update(st, 0, true); dono.enter(st); music.play(i < 2 ? 'jingle' : i < 4 ? 'deck' : 'carol', 0.2);
+    game.phase = 'play'; st.stage = 'scopri'; st.ready = false; placeStationCast(st); board.group.visible = true; board.group.scale.setScalar(1); board.place(st); board.update(st, 0, true); dono.enter(st); music.play(i < 2 ? 'jingle' : i < 4 ? 'deck' : 'carol', 0.2);
     // si può toccare tutto da subito: la tabella però comincia a riempirsi quando l'elfo ha spiegato
     runSeq([{ wait: 0.7 }, ...SCRIPT.stations[i].intro], () => { st.ready = true; st.stillT = 0; st.idleT = 0; });
   });
@@ -90,21 +90,22 @@ function playStation(st, dt) {
   const bits = st.bits, S = SCRIPT.stations[st.idx], e = elves[st.idx]; if (bits !== st.lastBits) { st.lastBits = bits; st.stillT = 0; st.idleT = 0; } st.stillT += dt; if (!st.ready || st.stage === 'fatto') return; if (!speaking()) st.idleT += dt;
   if (st.stage === 'scopri') {
     if (st.stillT > 0.55 && !st.seen.has(bits)) {
-      st.seen.add(bits); board.bump(); synth.play('riga' + Math.min(4, st.seen.size + 4 - st.rows.length), 0.55, 1, board.group.position); const left = st.rows.length - st.seen.size; st.idleT = 0;
+      const say = [st.idx, S.rows[bits]]; st.seen.add(bits); board.bump(); synth.play('riga' + Math.min(4, st.seen.size + 4 - st.rows.length), 0.55, 1, board.group.position); const left = st.rows.length - st.seen.size; st.idleT = 0;
       if (st.quiz === 'chiede') { st.quiz = 'saltato'; game.asked--; quizButtons(false); }
-      if (left === 1 && st.rows.length > 2 && !st.quiz) { st.quiz = 'chiede'; const r = st.rows.find(q => !st.seen.has(q.key)); game.asked++; runSeq(SCRIPT.ask, null); quizButtons(true, st, r); }
-      if (left === 0) { st.stage = 'scoperto'; runSeq([{ wait: 0.35 }, ...S.found], () => { st.stage = 'accendi'; st.quickT = 0; st.idleT = 0; if (!st.output.value) runSeq([[st.idx, S.goal]], null); }); }
+      if (left === 1 && st.rows.length > 2 && !st.quiz) { st.quiz = 'chiede'; const r = st.rows.find(q => !st.seen.has(q.key)); game.asked++; runSeq([say, ...SCRIPT.ask], null); quizButtons(true, st, r); }
+      else if (left > 0) { if (game.cur && st.aiuto) game.queue.push(say); else runSeq([say], null); } st.aiuto = false; // il commento a quello che è appena successo
+      if (left === 0) { st.stage = 'scoperto'; runSeq([say, ...S.found], () => { st.stage = 'accendi'; st.quickT = 0; st.idleT = 0; if (st.output.value !== st.want) runSeq([[st.idx, S.goal]], null); }); }
     }
-  } else if (st.stage === 'accendi') { if (st.output.value) { st.quickT += dt; if (st.quickT > 0.7) return stationSolved(st); } else st.quickT = 0; }
+  } else if (st.stage === 'accendi') { if (st.output.value === st.want) { st.quickT += dt; if (st.quickT > 0.7) return stationSolved(st); } else st.quickT = 0; }
   // se il giocatore resta fermo: prima un consiglio, poi l'elfo dà una mano
-  if (st.idleT > 14 && !speaking() && !game.cur) { st.idleT = 0; st.hints++; if (st.hints <= 2) { sayLine(e, st.stage === 'accendi' ? S.goal : S.hint); } else { st.hints = 1; sayLine(e, SCRIPT.rescue, 'wave'); const r = st.stage === 'accendi' ? st.rows.find(q => q.y) : st.rows.find(q => !st.seen.has(q.key)); if (r) { st.set(r.key); sparkBurst(st.L(0, 1.1, -0.6), 14); } } }
+  if (st.idleT > 14 && !speaking() && !game.cur) { st.idleT = 0; st.hints++; st.aiuti++; if (st.hints <= 2) { sayLine(e, st.stage === 'accendi' ? S.goal : S.hint); } else { st.hints = 1; st.aiuto = true; runSeq([[st.idx, SCRIPT.rescue, 'wave']], null); const r = st.stage === 'accendi' ? st.goalRow() : st.rows.find(q => !st.seen.has(q.key)); if (r) { st.set(r.key); sparkBurst(st.L(0, 1.1, -0.6), 14); } } }
 }
 let quizL = null, quizR = null;
 function quizButtons(on, st, row) {
-  if (!quizL) return; [quizL, quizR].forEach((b, k) => { if (!on) { b.hide(); return; } b.group.visible = true; b.shownT = 0; b.fixed = true; st.frame.localToWorld(b.group.position.set((k ? 1 : -1) * 0.13, 1.3, -0.44)); b.group.rotation.set(0, st.yaw, 0); b.onPick = () => { if (st.quiz !== 'chiede') return; const ok = +row.y === k; st.quiz = ok ? 'giusto' : 'sbagliato'; if (ok) { game.guess++; synth.play('giusto', 0.6); sparkBurst(b.group.position.clone(), 16); } else synth.play('riprova', 0.5); quizButtons(false); const L = ok ? SCRIPT.right : SCRIPT.wrong; runSeq([[7, L[st.idx % L.length], ok ? 'cheer' : undefined]], null); }; });
+  if (!quizL) return; [quizL, quizR].forEach((b, k) => { if (!on) { b.hide(); return; } b.group.visible = true; b.shownT = 0; b.fixed = true; st.frame.localToWorld(b.group.position.set((k ? 1 : -1) * 0.13, 1.3, -0.44)); b.group.rotation.set(0, st.yaw, 0); b.onPick = () => { if (st.quiz !== 'chiede') return; const ok = +row.y === k; st.quiz = st.previsione = ok ? 'giusto' : 'sbagliato'; if (ok) { game.guess++; synth.play('giusto', 0.6); sparkBurst(b.group.position.clone(), 16); } else synth.play('riprova', 0.5); quizButtons(false); const L = ok ? SCRIPT.right : SCRIPT.wrong; runSeq([[7, L[st.idx % L.length], ok ? 'cheer' : undefined]], null); }; });
 }
 function stationSolved(st) {
-  st.solved = true; st.stage = 'fatto'; game.phase = 'win'; quizButtons(false); board.bump(); synth.play('stazione', 0.55); synth.play('cheer', 0.4, 1, st.L(1.4, 1, -0.7)); if (st.onSolve) st.onSolve();
+  st.solved = true; st.stage = 'fatto'; game.phase = 'win'; registro.fatta(st); quizButtons(false); board.bump(); synth.play('stazione', 0.55); synth.play('cheer', 0.4, 1, st.L(1.4, 1, -0.7)); if (st.onSolve) st.onSolve();
   for (let k = 0; k < 40; k++) bursts.spawn(st.L(rnd(-0.6, 0.6), 1.5, -1.3), new V3(rnd(-1.2, 1.2), rnd(1.4, 3), rnd(-1.2, 1.2)), [0xff4d5a, 0xffd34d, 0x2ecc71, 0x3a8aff, 0xffffff][k % 5], 2.2, 0.045, 2.2);
   // una scia di luce parte dalla macchina e riaccende il suo anello
   const a = st.L(0, 1.3, -1.6), n = st.idx + 1, ang = Math.atan2(a.x - TREE_C[0], a.z - TREE_C[1]), b = tree.ringPoint(st.idx, ang); tween(1.5, u => { const k = smooth(u); _v4.lerpVectors(a, b, k); _v4.y += Math.sin(k * Math.PI) * 1.2; for (let j = 0; j < 2; j++) bursts.spawn(_v4, new V3(rnd(-0.25, 0.25), rnd(-0.1, 0.3), rnd(-0.25, 0.25)), 0xffd890, 0.4, 0.09, 0.9); }, () => { tree.set(n); synth.play('anello', 0.8, 1 + st.idx * 0.03, b); });
@@ -115,9 +116,9 @@ function stationSolved(st) {
 function goTree() {
   game.phase = 'travel'; game.stIdx = -1; dono.hide(); hideAllBubbles(); hideButtons(); if (tree.lit < 7) tree.set(7, true); tree.star(0); const P = poseLook(0, -31.7, 0, -40);
   travel('factory', P.x, P.z, P.yaw, () => {
-    game.phase = 'tree'; board.group.visible = false; music.play('albero', 0.2); const at = (g, r) => { const a = g * Math.PI / 180; return [Math.sin(a) * r, -31.7 - Math.cos(a) * r]; }, [sx, sz] = at(41, 2.35); placeSanta(sx, sz, faceTo(sx, sz, P)); [[-59, 2.3], [-45, 2.5], [-32, 2.7], [-19, 2.8], [-6, 2.95], [7, 2.95], [19, 3.1], [66, 2.1], [84, 2.0]].forEach(([g, r], k) => { const [x, z] = at(g, r); placeElf([7, 0, 1, 2, 3, 4, 5, 8, 6][k], new V3(x, 0, z), faceTo(x, z, P)); });
-    starBtn.arm(false); runSeq([{ wait: 0.8 }, ...SCRIPT.tree, { fn: () => starBtn.arm(true), until: () => starBtn.done, hint: () => sayLine(santa, SCRIPT.treeHint, 'wave') }, { wait: 5.2 }, ...SCRIPT.star, { wait: 0.5 }], () => goLiving());
-  });
+    game.phase = 'tree'; board.group.visible = false; board.group.scale.setScalar(1); music.play('albero', 0.2); const at = (g, r) => { const a = g * Math.PI / 180; return [Math.sin(a) * r, -31.7 - Math.cos(a) * r]; }, [sx, sz] = at(41, 2.35); placeSanta(sx, sz, faceTo(sx, sz, P)); [[-59, 2.3], [-45, 2.5], [-32, 2.7], [-19, 2.8], [-6, 2.95], [7, 2.95], [19, 3.1], [66, 2.1], [84, 2.0]].forEach(([g, r], k) => { const [x, z] = at(g, r); placeElf([7, 0, 1, 2, 3, 4, 5, 8, 6][k], new V3(x, 0, z), faceTo(x, z, P)); });
+    starBtn.arm(false); runSeq([{ wait: 0.8 }, SCRIPT.tree[0], { fn: () => { board.recap(P); }, wait: 0.7 }, ...SCRIPT.recap, SCRIPT.tree[1], { fn: () => starBtn.arm(true), until: () => starBtn.done, hint: () => sayLine(santa, SCRIPT.treeHint, 'wave') }, { wait: 5.2 }, ...SCRIPT.star, { wait: 0.5 }], () => goLiving());
+  }, { back: 0.7, side: 0.05, pit: -0.02 });
 }
 function lightStar() {
   synth.play('stella', 0.9); hapticPulse(0, 1, 200); hapticPulse(1, 1, 200); music.play('albero', 0.34); tween(2.4, u => tree.star(u * 0.12), () => { tween(1.2, u => tree.star(0.12 + 0.88 * smooth(u)), null); for (let k = 0; k < 6; k++) later((k * 420) / 1000, () => { sparkBurst(new V3(rnd(-1.2, 1.2), 6.3 + rnd(-0.4, 0.4), -40 + rnd(0, 1.4)), 20, [0xffe08a, 0xffffff, 0xffb050][k % 3]); if (k % 2 === 0) synth.play('fireworks', 0.28, rnd(0.9, 1.1)); }); [santa, ...elves].forEach((c, k) => later((k * 110) / 1000, () => { if (game.phase === 'tree') c.setMode(k % 2 ? 'cheer' : 'dance', 6); })); synth.play('applause', 0.5); synth.play('cheer', 0.6); });
@@ -143,7 +144,7 @@ function boardSleigh() {
     tween(0.9, u => { seat.getWorldPosition(_v4); santa.root.position.lerpVectors(start, _v4, smooth(u)); santa.root.position.y += Math.sin(u * Math.PI) * 0.45; }, () => { seat.attach(santa.root); santa.root.position.set(0, 0, 0); santa.root.rotation.set(0, 0, 0); santa.seat = seat; santa.mode = 'sit'; synth.play('jingle', 0.6); }); });
 }
 function showEnd() {
-  synth.play('fanfare', 0.5); later((700) / 1000, () => synth.play('applause', 0.45)); game.phase = 'end'; game.endShown = true; drawEnd(); endPanel.visible = true; endPanel.material.opacity = 0; endPanel.position.set(-4.5, 6.2, 22);
+  synth.play('fanfare', 0.5); later((700) / 1000, () => synth.play('applause', 0.45)); game.phase = 'end'; game.endShown = true; registro.finita(); drawEnd(); endPanel.visible = true; endPanel.material.opacity = 0; endPanel.position.set(-4.5, 6.2, 22);
   for (let k = 0; k < 10; k++) later((k * 420) / 1000, () => { sparkBurst(new V3(rnd(-9, 2), rnd(8, 14), rnd(20, 30)), 30, [0xffe08a, 0xff6a5a, 0x8ad0ff, 0xb8ff9a][k % 4]); if (k % 2 === 0) synth.play('fireworks', 0.3, rnd(0.85, 1.15)); });
 }
 function hideAllBubbles() { [santa, ...elves].forEach(c => c && c.hush()); }
@@ -152,7 +153,7 @@ function teacherGo(key) {
   const i = +key.slice(1); setProgress(i); goStation(i);
 }
 let endPanel = null;
-function drawEnd() { const c = endPanel.userData.c, g = c.getContext('2d'), w = c.width, h = c.height; g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff9a30'; g.shadowBlur = 30; g.fillStyle = '#ffe08a'; g.font = `900 150px ${ROUNDF}`; g.fillText('Buon Natale!', w / 2, h * 0.3); g.shadowBlur = 12; g.shadowColor = '#000'; g.fillStyle = '#fff'; g.font = `700 62px ${ROUNDF}`; g.fillText('Sei un Mago delle Porte Logiche', w / 2, h * 0.56); if (game.asked) { g.fillStyle = '#ffd98a'; g.font = `700 50px ${ROUNDF}`; g.fillText(`Previsioni indovinate: ${game.guess} su ${game.asked}`, w / 2, h * 0.76); } endPanel.material.map.needsUpdate = true; }
+function drawEnd() { const c = endPanel.userData.c, g = c.getContext('2d'), w = c.width, h = c.height; g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff9a30'; g.shadowBlur = 30; g.fillStyle = '#ffe08a'; g.font = `900 150px ${ROUNDF}`; g.fillText('Buon Natale!', w / 2, h * 0.3); g.shadowBlur = 12; g.shadowColor = '#000'; g.fillStyle = '#fff'; g.font = `700 62px ${ROUNDF}`; { const nm = registro.cur && registro.cur.nome, t = nm ? `${nm}, sei un Mago delle Porte Logiche` : 'Sei un Mago delle Porte Logiche'; let f = 62; while (g.measureText(t).width > w - 120 && f > 30) { f -= 2; g.font = `700 ${f}px ${ROUNDF}`; } g.fillText(t, w / 2, h * 0.56); } if (game.asked) { g.fillStyle = '#ffd98a'; g.font = `700 50px ${ROUNDF}`; g.fillText(`Previsioni indovinate: ${game.guess} su ${game.asked}`, w / 2, h * 0.76); } endPanel.material.map.needsUpdate = true; }
 // piccole animazioni a tempo, aggiornate dal ciclo principale (funzionano anche dentro il visore)
 const tweens = [];
 function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }

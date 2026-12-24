@@ -1,6 +1,6 @@
 html,body{margin:0;height:100%;background:#0a0c16;color:#fff4e6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
 canvas{display:block}
-#ui{position:fixed;left:16px;top:16px;width:450px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;background:linear-gradient(160deg,rgba(120,18,24,.95),rgba(40,10,14,.95));border:2px solid #f2c45a;border-radius:18px;padding:18px 20px;box-shadow:0 12px 44px rgba(0,0,0,.6)}
+#ui{box-sizing:border-box;position:fixed;left:16px;top:16px;width:450px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;background:linear-gradient(160deg,rgba(120,18,24,.95),rgba(40,10,14,.95));border:2px solid #f2c45a;border-radius:18px;padding:18px 20px;box-shadow:0 12px 44px rgba(0,0,0,.6)}
 #ui h1{margin:0;font-size:23px;color:#ffe08a;letter-spacing:.3px}
 #ui h2{margin:4px 0 10px;font-size:13px;color:#ffd9c2;font-weight:500;line-height:1.45}
 #ui p,#ui li{margin:5px 0;font-size:13px;line-height:1.45;color:#ffeede}
@@ -20,3 +20,10 @@ kbd{background:#5a1a1e;border-radius:4px;padding:0 5px;font-size:12px}
 .credits{font-size:11px;color:#d9b9a8;margin-top:10px}
 .credits a{color:#ffe08a}
 
+
+#nome{flex:2 1 55%;min-width:0;padding:9px 10px;font-size:15px;border-radius:10px;border:1px solid #f2c45a;background:#fff4e6;color:#3a1a12}
+.row button:disabled{opacity:.45;cursor:not-allowed}
+#risultati{margin-top:6px;font-size:13px;color:#ffeede;overflow-x:auto}
+#risultati table{border-collapse:collapse;width:100%}
+#risultati th,#risultati td{padding:4px 6px;text-align:left;border-bottom:1px solid rgba(242,196,90,.3);white-space:nowrap;font-variant-numeric:tabular-nums}
+#risultati th{color:#ffe08a;font-size:12px}

@@ -30,7 +30,9 @@ La storia va avanti da sola: nessun pulsante "Avanti". Solo alla fine si sceglie
 3. **Sotto l'albero**: si accende la stella.
 4. **Salotto**: latte e biscotti.
 5. **Cortile**: chi gioca mette il regalo nel sacco di Babbo Natale, poi la slitta parte sotto l'aurora boreale.
-6. **Laboratorio**: gioco libero con tutte e sette le porte.
+6. **Laboratorio**: gioco libero con tutte e sette le porte, più le **missioni di Pino**: dieci situazioni in cui bisogna scegliere la porta giusta, con il banco che la prova da solo riga per riga.
+
+Dal pannello si può scrivere il nome di chi gioca, scaricare i **risultati** in un file per Excel e stampare l'**attestato**. I risultati restano solo nella pagina aperta: non vengono salvati né inviati.
 
 ## Pubblicare su GitHub Pages
 1. *Settings → Pages* del repository.

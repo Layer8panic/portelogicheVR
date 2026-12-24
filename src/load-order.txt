@@ -21,8 +21,10 @@ world/18-factory.js
 game/18b-dono.js
 game/19-stations.js
 game/19b-lab.js
+game/19c-missioni.js
 game/20-team.js
 game/21-cast.js
+game/21b-registro.js
 game/22-story.js
 game/23-input.js
 game/24-xr.js

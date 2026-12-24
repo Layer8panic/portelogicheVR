@@ -6,7 +6,7 @@ let board = null;
 function init() {
   buildOutdoor(); buildHouseExterior(); buildYard(); buildHouseInterior(); buildFactory();
   for (let i = 0; i < 7; i++) new Station(i);
-  buildLab();
+  buildLab(); mis.build();
   board = new Board(); buildTeam(); buildCharacters(); buildProps(); consegna.build(); palm.build();
   { const c = mkCanvas(1536, 640), tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; endPanel = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false })); endPanel.userData.c = c; endPanel.scale.set(15, 6.25, 1); endPanel.visible = false; endPanel.renderOrder = 9; scene.add(endPanel); }
   restartBtn = new FloatButton('RICOMINCIA', 0xff6a5a, () => startIntro()); labBtn = new FloatButton('LABORATORIO', 0x3a8aff, () => goLab()); labBtn.side = 0.17; restartBtn.side = -0.17;

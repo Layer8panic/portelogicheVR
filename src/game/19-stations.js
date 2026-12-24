@@ -25,9 +25,12 @@ class Station {
   truthRows() { const N = this.names.length, save = this.names.map(n => this.inputs[n].value), rows = []; for (let k = 0; k < (1 << N); k++) { const bits = this.names.map((n, j) => { const b = (k >> (N - 1 - j)) & 1; this.inputs[n].value = !!b; return b; }); rows.push({ bits, key: bits.join(''), y: this.output.evaluate() }); } this.names.forEach((n, j) => { this.inputs[n].value = save[j]; }); this.output.evaluate(); return rows; }
   get bits() { return this.names.map(n => this.inputs[n].value ? 1 : 0).join(''); }
   set(bits) { this.names.forEach((n, j) => { this.inputs[n].value = !!+bits[j]; }); this.devs.forEach(d => d.sync && d.sync()); }
+  // quasi sempre l'obiettivo è Y = 1; la macchina dei dolci invece deve fermarsi (want: 0)
+  get want() { return this.cfg.want !== 0; }
+  goalRow() { return this.rows.find(r => !!r.y === this.want); }
   // stage: scopri → accendi → fatto
   reset() { this.solved = false; this.stage = 'scopri'; this.quiz = null; this.seen = new Set(); this.quickT = 0; this.stillT = 0; this.idleT = 0; this.hints = 0; this.run = 0; this.set(this.names.map(n => this.cfg.inputs[n]).join('')); if (this.onReset) this.onReset(); }
-  setSolved() { this.solved = true; this.stage = 'fatto'; this.quiz = null; this.rows.forEach(r => this.seen.add(r.key)); this.set(this.rows.find(r => r.y).key); if (this.onSolvedQuiet) this.onSolvedQuiet(); }
+  setSolved() { this.solved = true; this.stage = 'fatto'; this.quiz = null; this.rows.forEach(r => this.seen.add(r.key)); this.set(this.goalRow().key); if (this.onSolvedQuiet) this.onSolvedQuiet(); }
   update(dt, t, active) { this.output.evaluate(); this.run += ((this.output.value ? 1 : 0) - this.run) * (1 - Math.exp(-dt * 2.2)); if (active && !this.farK) this.fx(dt, t); }
 }
 ValveInput.prototype.sync = function () { this.angle = this.node.value ? this.maxA : 0; this.auto = null; this.vel = 0; };

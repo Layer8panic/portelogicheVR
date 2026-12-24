@@ -33,12 +33,21 @@ class Board {
     const G0 = this.group = new THREE.Group(); G0.userData.dynamic = true; factoryGroup.add(G0); const P = this.panel = new THREE.Group(); G0.add(P);
     // tavola di legno su due pali, con neve, ghirlanda e lucine
     addMesh(P, rbox(1.62, 1.2, 0.05, 0.03), MAT.darkWood, 0, 0, -0.035); addMesh(P, rbox(1.7, 0.07, 0.12, 0.034), MAT.snow, 0, 0.62, -0.02);
-    for (const x of [-0.72, 0.72]) addMesh(G0, new THREE.CylinderGeometry(0.03, 0.034, 1.75, 16), MAT.candy, x, -0.95, -0.075);
+    this.poles = [-0.72, 0.72].map(x => addMesh(G0, new THREE.CylinderGeometry(0.03, 0.034, 1.75, 16), MAT.candy, x, -0.95, -0.075));
     const pts = []; for (let k = 0; k <= 10; k++) pts.push(new V3(-0.82 + k * 0.164, 0.6 - Math.sin(k / 10 * Math.PI * 3) ** 2 * 0.05, 0.03)); P.add(garland(pts, 0.036)); P.add(stringLights(pts.map(p => p.clone().add(new V3(0, -0.03, 0.03))), 22, [0xffb45a, 0xff4030, 0x58d070], 0.008));
     this.mat = new THREE.MeshBasicMaterial({ map: this.tex, color: 0xd8d2c8 }); const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.102), this.mat); scr.position.z = 0.002; P.add(scr);
     this.key = ''; this.pop = 0;
   }
-  place(st) { const p = st.boardPose; st.frame.updateMatrixWorld(true); st.frame.localToWorld(this.group.position.copy(p.pos)); this.group.rotation.y = st.frame.rotation.y + p.ry; this.key = ''; }
+  tall(k) { this.poles.forEach(p => { p.scale.y = k; p.position.y = -0.075 - 0.875 * k; }); }
+  place(st) { this.tall(1); const p = st.boardPose; st.frame.updateMatrixWorld(true); st.frame.localToWorld(this.group.position.copy(p.pos)); this.group.rotation.y = st.frame.rotation.y + p.ry; this.key = ''; }
+  // sotto l'albero: tutte e sette le porte insieme, ognuna con il suo simbolo e la sua regola
+  recap(P) {
+    const g = this.g, W = this.W, H = this.H; g.drawImage(this.bg, 0, 0); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = B_RED; roundRect(g, 66, 66, W - 132, 118, 30); g.fill(); g.fillStyle = '#fff'; g.font = `900 72px ${ROUNDF}`; g.fillText('Le sette porte logiche', W / 2, 128);
+    const tile = (t, x, y, w, h) => { const c = STATIONS_CFG.find(q => q.gate === t), col = '#' + GATE_COL[t].toString(16).padStart(6, '0'); g.fillStyle = '#fffdf6'; roundRect(g, x, y, w, h, 26); g.fill(); g.lineWidth = 7; g.strokeStyle = col; g.stroke(); drawGateSymbol(g, t, x + 105, y + h / 2, 1250, col, '#fffdf6'); g.textAlign = 'left'; g.fillStyle = col; g.font = `900 60px ${ROUNDF}`; g.fillText(t, x + 212, y + h * 0.32); g.fillStyle = B_INK; const s = this.fit(c.rule, w - 232, 40, 22); g.font = `900 ${s}px ${ROUNDF}`; g.fillText(c.rule, x + 212, y + h * 0.7); };
+    tile('NOT', 470, 212, 660, 168); [['AND', 'NAND'], ['OR', 'NOR'], ['XOR', 'XNOR']].forEach(([a, b], k) => { const y = 410 + k * 196; tile(a, 84, y, 672, 172); tile(b, 844, y, 672, 172); g.fillStyle = '#' + GATE_COL.NOT.toString(16).padStart(6, '0'); g.beginPath(); g.moveTo(766, y + 66); g.lineTo(806, y + 66); g.lineTo(806, y + 44); g.lineTo(838, y + 86); g.lineTo(806, y + 128); g.lineTo(806, y + 106); g.lineTo(766, y + 106); g.fill(); });
+    g.textAlign = 'center'; g.fillStyle = B_SOFT; g.font = `900 40px ${ROUNDF}`; g.fillText('Il pallino sulla punta è una NOT: ribalta la risposta', W / 2, 1040); this.tex.needsUpdate = true; this.key = '';
+    const a = -0.5, G0 = this.group; G0.position.set(P.x + Math.sin(a) * 3.75, 2.9, P.z - Math.cos(a) * 3.75); G0.rotation.y = 0.5; G0.scale.setScalar(1.27); this.tall(1.34); G0.visible = true; this.bump(); synth.play('magic', 0.5, 1.1, G0.position);
+  }
   bump() { this.pop = 1; }
   animate(dt) { this.pop = Math.max(0, this.pop - dt * 2.2); const s = 1 + Math.sin(this.pop * Math.PI) * 0.035; this.panel.scale.set(s, s, 1); }
   fit(t, w, size, min = 20, weight = 900, f = ROUNDF) { const g = this.g; for (let s = size; s >= min; s -= 2) { g.font = `${weight} ${s}px ${f}`; if (g.measureText(t).width <= w) return s; } return min; }
@@ -46,6 +55,7 @@ class Board {
     if (st.stage === 'fatto') return ['Fatto! Un altro anello acceso sull\'albero', B_GREEN];
     if (st.stage === 'accendi') return [st.cfg.goal, B_GREEN];
     if (st.quiz === 'chiede') return ['Indovina: Y sarà 0 oppure 1?', B_GOLD];
+    if (st.stage === 'scoperto') return ['Tabella completa: ecco la regola!', B_GREEN];
     const left = (1 << st.names.length) - st.seen.size; return [left === (1 << st.names.length) ? 'Prova tutte le combinazioni' : left === 1 ? 'Ne manca una: provala!' : `Prova ancora: ne mancano ${left}`, B_RED];
   }
   update(st, dt, force) {
@@ -64,7 +74,7 @@ class Board {
     drawGateSymbol(g, C.gate, gx, gy, 2250, gc, '#fffdf6');
     drawBall(g, 740, gy, 82, y); g.fillStyle = B_INK; g.textAlign = 'center'; g.font = `900 46px ${ROUNDF}`; g.fillText('Y', 740, gy - 142); g.font = `900 ${this.fit(C.out[y ? 1 : 0], 230, 46, 28)}px ${ROUNDF}`; g.fillStyle = y ? B_GREEN : B_RED; g.fillText(C.out[y ? 1 : 0], 740, gy + 122);
     // la regola: compare quando la tabella è completa
-    const known = st.stage !== 'scopri'; g.fillStyle = known ? gc : 'rgba(120,80,50,0.10)'; roundRect(g, 80, 752, 770, 150, 30); g.fill(); g.fillStyle = known ? '#fff' : B_SOFT; const rt = known ? C.rule : 'Che regola segue? Scoprilo tu'; g.font = `900 ${this.fit(rt, 720, 66, 34)}px ${ROUNDF}`; g.fillText(rt, 465, 828);
+    const known = st.stage !== 'scopri'; g.fillStyle = known ? gc : 'rgba(120,80,50,0.10)'; roundRect(g, 80, 752, 770, 150, 30); g.fill(); g.fillStyle = known ? '#fff' : B_SOFT; const ww = C.words || [' no', ' sì'], rt = known ? C.rule : st.names.map((q, k) => C.names[q] + ww[vals[k]]).join(', ') + ': ' + C.out[y ? 1 : 0]; g.font = `900 ${this.fit(rt, 720, 66, 34)}px ${ROUNDF}`; g.fillText(rt, 465, 828);
     // tabella
     const cols = [...st.names, 'Y'], X0 = 905, TW = W - 80 - X0, rows = st.rows, rh = Math.min(150, 610 / rows.length), cw = TW / cols.length, Y0 = 244; g.fillStyle = B_GREEN; roundRect(g, X0, Y0, TW, 74, 20); g.fill();
     cols.forEach((c, i) => { g.fillStyle = c === 'Y' ? '#ffd98a' : '#fff'; g.font = `900 50px ${ROUNDF}`; g.fillText(c, X0 + cw * (i + 0.5), Y0 + 40); });

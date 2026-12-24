@@ -18,9 +18,10 @@ const LAB_TALK = {
   XNOR: 'La XNOR cerca le coppie: si accende quando A e B sono uguali.'
 };
 const LAB_DONE = 'Le hai provate tutte e sette! Sei un vero Mago delle Porte Logiche!';
-const lab = { autoSnap: true, again: null, frame: null, A: new InputNode('A', 0), B: new InputNode('B', 0), gate: null, blocks: [], tried: new Set(), key: '', allDone: false, y: false, near: null };
+const lab = { locked: false, autoSnap: true, again: null, frame: null, A: new InputNode('A', 0), B: new InputNode('B', 0), gate: null, blocks: [], tried: new Set(), key: '', allDone: false, y: false, near: null };
 const labSlot = { locked: false, item: null, detach(p) { if (this.item === p) { this.item = null; lab.gate = null; lab.near = p; } p.state = 'free'; p.makeDynamic(); } };
-const labY = () => !lab.gate ? false : lab.gate === 'NOT' ? !lab.A.value : GATE_FN[lab.gate](lab.A.value, lab.B.value);
+const labBase = () => !lab.gate ? false : lab.gate === 'NOT' ? !lab.A.value : GATE_FN[lab.gate](lab.A.value, lab.B.value);
+const labY = () => lab.gate && mis.tailOn ? !labBase() : labBase(); // nelle ultime missioni c'è una NOT fissa in fondo
 function gateTopTex(type) {
   const c = mkCanvas(256, 256), g = c.getContext('2d'), col = '#' + LAB_COL[type].toString(16).padStart(6, '0');
   g.fillStyle = col; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#fff8e6'; g.lineWidth = 12; roundRect(g, 10, 10, 236, 236, 30); g.stroke();
@@ -43,6 +44,7 @@ function buildLab() {
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 0.918), new THREE.MeshBasicMaterial({ map: lab.tex, color: 0xd8d2c8 })); scr.position.z = 0.002; scr.userData.dynamic = true; P.add(scr); STATIC_FOOT.on = false; for (const b of STATIC_FOOT.list) NAV.factory.push({ obb: true, ...b });
   // interruttori A e B
   lab.swA = new ToggleButton(F, new V3(-0.85, 0.86, -0.62), lab.A, 'Ingresso'); lab.swB = new ToggleButton(F, new V3(-0.47, 0.86, -0.62), lab.B, 'Ingresso');
+  for (const d of [lab.swA, lab.swB]) { const f = d.btn.press; d.btn.press = () => !lab.locked && f(); }
   lab.swA.group.userData.dynamic = lab.swB.group.userData.dynamic = true;
   // presa per la porta, con i fili che la collegano agli interruttori e alla lampada
   const slot = new THREE.Group(); slot.position.set(-0.12, 0.86, -0.72); slot.userData.dynamic = true; F.add(slot);
@@ -74,7 +76,7 @@ function buildLab() {
 lab.split = function () { this.live = new THREE.Group(); for (const c of [...this.frame.children]) this.live.add(c); this.frame.add(this.live); };
 lab.setFar = function (f) { if (f === !!this.far) return; this.far = f; this.live.visible = !f; this.blocks.forEach(p => { if (p.state !== 'hidden') p.mesh.visible = !f; }); };
 function labInsert(p) {
-  if (labSlot.item === p) return;
+  if (labSlot.item === p || lab.locked || (mis.on && mis.stage === 'fatto')) return;
   let old = null; if (labSlot.item) { old = labSlot.item; labSlot.detach(old); old.respawnHome(true); }
   if (p.holder) { p.holder.held = null; p.holder = null; }
   p.state = 'socket'; p.socketOwner = labSlot; const b = p.body; b.type = CANNON.Body.KINEMATIC; b.collisionResponse = false; b.velocity.setZero(); b.angularVelocity.setZero();
@@ -84,7 +86,7 @@ function labInsert(p) {
 }
 function labExplain(type, first) {
   const pino = elves[8], near = pino && pino.root.visible && pino.root.position.distanceTo(lab.frame.position) < 4;
-  lab.msg = LAB_TALK[type];
+  if (mis.on) { if (mis.stage !== 'fatto' && mis.stage !== 'fine') mis.test(); return; }
   if (near) { runSeq([[8, LAB_TALK[type], 'wave']], null); }
   if (lab.tried.size === LAB_GATES.length && !lab.allDone) {
     lab.allDone = true; synth.play('confetti', 0.9, 1, lab.slotW); setTimeout(() => synth.play('applause', 0.6, 1, lab.slotW), 300);
@@ -94,8 +96,9 @@ function labExplain(type, first) {
 }
 function labDrawBoard() {
   const g = lab.g, W = 1536, H = 928, A = lab.A.value, B = lab.B.value, gate = lab.gate, y = labY(), hex = t => '#' + LAB_COL[t].toString(16).padStart(6, '0');
-  const key = [gate, A, B, [...lab.tried].join(',')].join('|'); if (key === lab.key) return; lab.key = key;
+  const key = [gate, A, B, [...lab.tried].join(','), mis.on, mis.n, mis.stage, mis.seen, mis.bad, mis.row].join('|'); if (key === lab.key) return; lab.key = key;
   g.fillStyle = B_PAPER; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(W - 30, 30, -(W - 60), H - 60); g.clip('evenodd'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.strokeStyle = B_RED; g.lineWidth = 24; for (let x = -H; x < W + H; x += 68) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.stroke(); } g.restore(); g.strokeStyle = B_GOLD; g.lineWidth = 5; g.strokeRect(36, 36, W - 72, H - 72); g.textBaseline = 'middle'; g.textAlign = 'left';
+  if (mis.on) { mis.draw(g, W, H); lab.tex.needsUpdate = true; return; }
   if (!gate) {
     g.fillStyle = B_RED; g.font = `900 84px ${ROUNDF}`; g.fillText('Scegli una porta logica', 90, 130); g.font = `900 54px ${ROUNDF}`;
     ['Prendi un blocco colorato dal vassoio', 'Infilalo nella presa dorata', 'Premi gli ingressi A e B', 'Guarda quando si accende la lampada'].forEach((t, k) => { drawBall(g, 134, 260 + k * 118, 42, k % 2, String(k + 1)); g.fillStyle = B_INK; g.textAlign = 'left'; g.fillText(t, 220, 264 + k * 118); });
@@ -119,26 +122,26 @@ function updateLab(dt, t) {
     if (d < 0.075) { labInsert(p); break; }
   }
   if (labSlot.item) { const b = labSlot.item.body; b.position.set(lab.slotW.x, lab.slotW.y, lab.slotW.z); b.velocity.setZero(); }
-  for (const [d, x] of [[lab.swA, 'A'], [lab.swB, 'B']]) d.group.visible = x === 'A' || lab.gate !== 'NOT'; const y = labY(); if (y !== lab.y) { lab.y = y; if (y) synth.play('ding', 0.5, 1.2, lab.bulb.getWorldPosition(_v4)); }
+  for (const [d, x] of [[lab.swA, 'A'], [lab.swB, 'B']]) d.group.visible = x === 'A' || (mis.on && mis.m ? mis.m.gate !== 'NOT' : lab.gate !== 'NOT'); mis.update(dt); const y = labY(); if (y !== lab.y) { lab.y = y; if (y) synth.play('ding', 0.5, 1.2, lab.bulb.getWorldPosition(_v4)); }
   lab.bulbMat.emissive.setHex(y ? 0xffd34d : 0x000000); lab.treeMat.emissiveIntensity = y ? 2.2 + 0.4 * Math.sin(t * 6) : 0;
-  lab.wireA.emissive.setHex(lab.gate && lab.A.value ? COL_TRUE : 0x000000); lab.wireB.emissive.setHex(lab.gate && lab.gate !== 'NOT' && lab.B.value ? COL_TRUE : 0x000000); lab.wireY.emissive.setHex(y ? COL_TRUE : 0x000000);
+  lab.wireA.emissive.setHex(lab.gate && lab.A.value ? COL_TRUE : 0x000000); lab.wireB.emissive.setHex(lab.gate && lab.gate !== 'NOT' && lab.B.value ? COL_TRUE : 0x000000); lab.wireY.emissive.setHex((mis.tailOn ? labBase() : y) ? COL_TRUE : 0x000000);
   lab.slotRing.material.emissiveIntensity = lab.gate ? 0.6 : 1 + 0.8 * Math.sin(t * 4); lab.hint.sprite.visible = !lab.gate;
   lab.yLabel.set(lab.gate ? `Y = ${+y}` : 'Y = ?', lab.gate ? (y ? CSS_TRUE : CSS_FALSE) : CSS_WAIT);
   labDrawBoard();
 }
 // ingresso nel laboratorio (dal menu del docente o dal pulsante finale)
-const LAB_LINES = ['Benvenuto nel mio Laboratorio! Qui ci sono tutte e sette le porte logiche, e nessuna macchina da salvare.', 'Prendi un blocco colorato e infilalo nella presa dorata. Poi premi A e B e guarda la lampada!'];
+const LAB_LINES = ['Benvenuto nel mio Laboratorio! Qui ci sono tutte e sette le porte logiche, e nessuna macchina da salvare.', 'Prendi un blocco colorato e infilalo nella presa dorata. Poi premi A e B e guarda la lampada!', 'Quando ti senti pronto premi il pulsante Missioni: ne ho dieci per te!'];
 function goLab() {
-  hideAllBubbles(); hideButtons(); lab.setFar(false); game.phase = 'travel'; endPanel.visible = false; consegna.off(); dono.hide(); const P = lab.frame.localToWorld(new V3(0, 0, 0.1));
+  hideAllBubbles(); hideButtons(); lab.setFar(false); game.phase = 'travel'; endPanel.visible = false; consegna.off(); dono.hide(); mis.stop(); const P = lab.frame.localToWorld(new V3(0, 0, 0.1));
   if (!lab.again) { lab.again = new FloatButton('RICOMINCIA', 0xff6a5a, () => startIntro()); }
   travel('factory', P.x, P.z, lab.frame.rotation.y, () => {
     game.phase = 'lab'; game.stIdx = -1; board.group.visible = false; santa.root.visible = false; elves.forEach(e => { e.root.visible = false; }); tree.set(7, true); tree.star(1); lab.blocks.forEach(p => { if (p.state === 'socket') labSlot.detach(p); p.respawnHome(false); }); lab.A.value = lab.B.value = false; lab.tried.clear(); lab.allDone = false; lab.key = '';
     const pp = lab.frame.localToWorld(new V3(1.5, 0, -1.5)); placeElf(8, pp, faceTo(pp.x, pp.z, P)); music.play('deck', 0.2);
-    lab.frame.localToWorld(lab.again.group.position.set(1.0, 0.98, -0.42)); lab.again.group.rotation.set(0, lab.frame.rotation.y - 0.5, 0); lab.again.group.visible = true; lab.again.shownT = 0; runSeq([{ wait: 0.6 }, ...LAB_LINES.map(t => [8, t])], null);
-  });
+    lab.frame.localToWorld(lab.again.group.position.set(1.0, 0.98, -0.42)); lab.again.group.rotation.set(0, lab.frame.rotation.y - 0.5, 0); lab.again.group.visible = true; lab.again.shownT = 0; mis.showButton(true); runSeq([{ wait: 0.6 }, ...LAB_LINES.map(t => [8, t])], null);
+  }, { back: 0.62, side: 0.2 });
 }
 window.addEventListener('keydown', e => {
   if (game.phase !== 'lab') return; const k = e.key.toUpperCase();
-  if (k === 'A') lab.swA.btn.press(); else if (k === 'B') lab.swB.btn.press();
+  if (lab.locked) return; if (k === 'A') lab.swA.btn.press(); else if (k === 'B') lab.swB.btn.press();
   else if (k >= '1' && k <= '7') labInsert(lab.blocks[+k - 1]);
 });

@@ -133,10 +133,12 @@ function handleInteractor(I, dt) {
 // senza vibrazione serve un segno: il pulsante sotto il dito si cerchia prima di premerlo
 function nearButton(I) { const p = I.touch[1].pos; let best = null, bd = 0.13; for (const t of pokeables) { if (t.wasInside || t.skip === I.i) continue; const d = p.distanceTo(t.getCenter()); if (d > bd) continue; if (!t.obj) t.obj = rayTargets.find(o => o.userData.target === t) || true; if (t.obj !== true && !isVisibleChain(t.obj)) continue; bd = d; best = t; } return best; }
 function processTouch(touches) {
-  for (const t of pokeables) { const c = t.getCenter(); let inside = false; for (const p of touches) if ((!t.fine || p.index) && t.skip !== p.hand && p.pos.distanceTo(c) < (t.wasInside ? t.radius + 0.02 : t.radius)) { inside = p; break; }
+  for (const t of pokeables) { const c = t.getCenter(); let inside = false; for (const p of touches) if ((!t.fine || p.index) && t.skip !== p.hand && p.pos.distanceTo(c) < (t.wasInside ? t.radius + 0.035 : t.radius)) { inside = p; break; }
     // i pulsanti sospesi si premono andandoci incontro: se la mano ci passa di striscio non succede niente
     if (inside && !t.wasInside && t.face) { t.inT = (t.inT || 0) + 1 / 72; const n = t.face.getWorldDirection(_v1), v = inside.vel; if (-v.dot(n) < 0.5 * v.length() && t.inT < 0.25) continue; }
-    if (!inside) t.inT = 0; if (inside && !t.wasInside) t.press(); t.wasInside = !!inside; }
+    if (!inside) t.inT = 0; if (inside && !t.wasInside) t.press();
+    // si riarma solo quando il dito è uscito davvero da un attimo: una mano che trema sul bordo non preme due volte
+    if (inside) { t.wasInside = true; t.outT = 0; } else if (t.wasInside && (t.outT = (t.outT || 0) + 1 / 72) > 0.12) t.wasInside = false; }
   for (const d of devices) if (d.touch) d.touch(touches);
   // il mappamondo gira con una carezza
   if (globeSpin.mesh && game.area !== 'factory') for (const p of touches) { const d = p.pos.distanceTo(globeSpin.center); if (d < 0.34 && d > 0.25) { globeSpin.w += (p.vel.x * Math.cos(0) - p.vel.z * 0) * 0.8; } }
