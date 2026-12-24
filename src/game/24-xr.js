@@ -6,7 +6,7 @@ const vrBtn = document.getElementById('vrBtn'), pcBtn = document.getElementById(
 const TOCCO = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 // senza visore: si gioca nella pagina, con il mouse o con le dita
 function giocaQui() {
-  synth.init(); music.ensure(); document.getElementById('ui').style.display = 'none'; document.body.classList.add('gioco'); const a = document.getElementById('aiuto'); a.textContent = TOCCO ? 'Trascina il dito per guardarti intorno. Tocca pulsanti e blocchi, trascina leve e pacchi.' : 'Trascina per guardarti intorno. Clicca pulsanti e blocchi, trascina leve e pacchi.'; a.classList.add('su'); setTimeout(() => a.classList.remove('su'), 11000); startIntro();
+  synth.init(); music.ensure(); document.getElementById('ui').style.display = 'none'; document.body.classList.add('gioco'); const a = document.getElementById('aiuto'); a.textContent = TOCCO ? 'Trascina il dito per guardarti intorno. Tocca pulsanti e blocchi, trascina leve e pacchi.' + (innerHeight > innerWidth ? ' Con il telefono di lato si vede meglio.' : '') : 'Trascina per guardarti intorno. Clicca pulsanti e blocchi, trascina leve e pacchi.'; a.classList.add('su'); setTimeout(() => a.classList.remove('su'), 11000); startIntro();
 }
 if (pcBtn) pcBtn.addEventListener('click', giocaQui);
 const senzaVisore = () => { vrBtn.disabled = false; vrBtn.textContent = '🎅 ENTRA AL POLO NORD'; vrBtn.addEventListener('click', giocaQui); if (pcBtn) pcBtn.parentNode.style.display = 'none'; const n = document.getElementById('nota'); if (n) n.style.display = ''; };

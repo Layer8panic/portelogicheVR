@@ -136,8 +136,11 @@ function processTouch(touches) {
   for (const t of pokeables) { const c = t.getCenter(); let inside = false; for (const p of touches) if ((!t.fine || p.index) && t.skip !== p.hand && p.pos.distanceTo(c) < (t.wasInside ? t.radius + 0.035 : t.radius)) { inside = p; break; }
     // i pulsanti sospesi si premono andandoci incontro: se la mano ci passa di striscio non succede niente
     if (inside && !t.wasInside && t.face) { t.inT = (t.inT || 0) + 1 / 72; const n = t.face.getWorldDirection(_v1), v = inside.vel; if (-v.dot(n) < 0.5 * v.length() && t.inT < 0.25) continue; }
-    if (!inside) t.inT = 0; if (inside && !t.wasInside) t.press();
-    // si riarma solo quando il dito è uscito davvero da un attimo: una mano che trema sul bordo non preme due volte
+    if (!inside) t.inT = 0;
+    // si preme entrando. Se il dito era già lì (il pulsante è spuntato sotto la mano, o non era ancora il suo momento)
+    // vale il gesto: basta tornare indietro un poco e affondare di nuovo, senza dover togliere la mano dal pulsante
+    if (inside) { const d = inside.pos.distanceTo(c); let giu = !t.wasInside; if (!giu) { t.pT += 1 / 72; if (t.si && d < t.lo) t.lo = t.hi = d; t.hi = Math.max(t.hi, d); giu = t.si ? t.hi - t.lo > 0.045 && t.hi - d > 0.04 && t.pT > 0.35 : t.hi - d > 0.05 && t.pT > 0.2; } if (giu) { t.si = t.press() !== false; t.lo = t.hi = d; t.pT = 0; } }
+    // si riarma quando il dito è uscito davvero da un attimo: una mano che trema sul bordo non preme due volte
     if (inside) { t.wasInside = true; t.outT = 0; } else if (t.wasInside && (t.outT = (t.outT || 0) + 1 / 72) > 0.12) t.wasInside = false; }
   for (const d of devices) if (d.touch) d.touch(touches);
   // il mappamondo gira con una carezza
@@ -203,13 +206,23 @@ FloatButton.prototype.hide = function () { this.group.visible = false; this.wasV
 
 // --- mouse (PC / LIM)
 const ndc = new THREE.Vector2(); let downXY = null, mouseMoved = 0;
-function mouseRay(e) { ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); raycaster.setFromCamera(ndc, camera); }
+function mouseRay(e) { ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); camera.updateWorldMatrix(true, false); raycaster.setFromCamera(ndc, camera); }
+// con il mouse o con un dito manca la profondità: quando si passa davanti alla presa, al sacco o alla cassetta
+// che aspetta proprio quell'oggetto, il pezzo ci si avvicina da solo
+const _mg = new V3();
+function calamita(p) {
+  const L = [], st = game.stIdx >= 0 ? stations[game.stIdx] : null; if (!(p instanceof Prop)) return null;
+  if (st && st.q && st.q.all.includes(p)) st.q.slots.forEach(s => { if (!s.locked) L.push([s.w, 0.11, 0.015]); });
+  if (SACKS.some(s => s.gift === p)) SACKS.forEach(s => { if (!s.item && s.active()) L.push([s.slot, 0.2, 0.05]); });
+  if (game.phase === 'lab' && lab.blocks.includes(p)) L.push([lab.slotW, 0.11, 0.015]); if (consegna.on && !consegna.done && p === consegna.p) L.push([consegna.s, 0.34, 0.98]);
+  let best = null, bd = 9; for (const [w, r, up] of L) { _mg.copy(w); _mg.y += up; const d = raycaster.ray.distanceToPoint(_mg); if (d < r && d < bd) { bd = d; best = _mg.clone(); } } return best;
+}
 renderer.domElement.addEventListener('pointerdown', e => {
   if (!e.isPrimary) return; synth.init(); music.ensure(); downXY = [e.clientX, e.clientY]; mouseMoved = 0; if (renderer.xr.isPresenting) return;
   mouseRay(e); const hit = rayHit(raycaster.ray.origin.clone(), raycaster.ray.direction.clone(), 30); if (!hit) return; const t = findTarget(hit.object);
   if (t && t.onGrab) { mouseI.pos.copy(hit.point); mouseI.last.copy(hit.point); mouseI.dist = hit.distance; mouseI.quat.identity(); if (t.onGrab(mouseI)) { mouseI.held = t; controls.enabled = false; } }
 });
-renderer.domElement.addEventListener('pointermove', e => { if (downXY) mouseMoved = Math.max(mouseMoved, Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1])); if (!mouseI.held) return; mouseRay(e); mouseI.pos.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, mouseI.dist); });
+renderer.domElement.addEventListener('pointermove', e => { if (downXY) mouseMoved = Math.max(mouseMoved, Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1])); if (!mouseI.held) return; mouseRay(e); const m = calamita(mouseI.held); if (m) mouseI.pos.copy(m); else mouseI.pos.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, mouseI.dist); });
 renderer.domElement.addEventListener('pointerup', e => {
   const t = mouseI.held;
   if (t) { t.onRelease(mouseI); mouseI.held = null; controls.enabled = true; if (mouseMoved < 6 && t.click) t.click(); }

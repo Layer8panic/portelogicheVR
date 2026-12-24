@@ -7,7 +7,7 @@
    ========================================================= */
 // riverbero di ogni ambiente: durata della coda (s), quanto è scura, quanto se ne sente
 const ROOMS = { house: [0.7, 0.35, 0.1], factory: [2.1, 0.42, 0.26], yard: [0.5, 0.25, 0.02] };
-const MASTER = 0.5; // il compressore recupera da solo qualche decibel: così le voci stanno intorno a -16 LUFS
+const MASTER = 0.43; // il compressore recupera da solo qualche decibel: così le voci stanno intorno a -16 LUFS
 class Synth {
   constructor() { this.ctx = null; this.buffers = {}; this.enabled = true; this.impacts = []; this.onReady = null; }
   init() {

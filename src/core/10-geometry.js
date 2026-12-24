@@ -101,7 +101,7 @@ function christmasTree(height, radius, opts = {}) {
     const n = opts.ornaments, r = radius * (small ? 0.075 : 0.042), geo = new THREE.SphereGeometry(r, ...(IS_LITE ? [11, 7] : [28, 20])), cap = new THREE.CylinderGeometry(r * 0.22, r * 0.25, r * 0.28, 10); cap.translate(0, r * 1.05, 0);
     const orn = new THREE.InstancedMesh(geo, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0.75, clearcoat: 1, clearcoatRoughness: 0.03 }), n), caps = new THREE.InstancedMesh(cap, MAT.gold, n), cols = [0x9c0f18, 0xc9963c, 0x9c0f18, 0xd9d4c8, 0x14502c, 0xb8792c];
     for (let i = 0; i < n; i++) { const t = Math.pow((i + 0.5) / n, 1.35) * 0.88, a = i * 2.39996 * 1.37, [x, y, z] = pick(t, a, srr(0.88, 1.0)), s = srr(0.75, 1.25); m4.compose(new V3(x, y - r, z), qy.identity(), new V3(s, s, s)); orn.setMatrixAt(i, m4); caps.setMatrixAt(i, m4); orn.setColorAt(i, c.setHex(cols[i % cols.length])); }
-    orn.userData.noBake = caps.userData.noBake = true; g.add(orn, caps);
+    orn.userData.noBake = caps.userData.noBake = true; orn.userData.palla = caps.userData.palla = r; g.add(orn, caps);
   }
   if (opts.lights) {
     const n = opts.lights, turns = opts.rings ? opts.rings : Math.max(4, height * 1.6), sz = radius * (small ? 0.03 : 0.0095), cols = opts.warm === false ? undefined : [0xffb45a, 0xffc070, 0xffa848], P = []; for (let i = 0; i < n; i++) { const t = 1 - Math.sqrt(1 - (i / n) * 0.94); P.push([t, ...pick(t, t * TAU * turns, 0.97)]); }
@@ -117,15 +117,16 @@ const haloMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
 quality.hooks.push(() => { haloMat.uniforms.uH.value = renderer.domElement.height * 0.78; });
 const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), DEF_BULBS = [0xffb45a, 0xff4030, 0x5a9cff, 0x58d070, 0xffc878];
 // ghirlande e lucine ferme: tante file diverse diventano pochi disegni, divisi per zona
-function fondiIstanze(group, zona) {
+function fondiIstanze(group, zona, luci = zona, tanti = 460) {
   group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), M = new THREE.Matrix4(), A = new THREE.Matrix4(), v = new V3(), q = new Q(), s = new V3(), c = new THREE.Color(), fixed = o => { for (let p = o; p && p !== group; p = p.parent) if (p.userData.dynamic || p.userData.solo || p.userData.target) return false; return true; }, B = new Map(), get = (k, d) => { if (!B.has(k)) B.set(k, d()); return B.get(k); }, gone = [];
   group.traverse(o => {
-    if (!o.isInstancedMesh || !fixed(o)) return; if (o.geometry === BRANCH_GEO && (o.material === NEEDLE || o.material === NEEDLE_SNOW) && o.count < 460) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, A); M.multiplyMatrices(inv, o.matrixWorld).multiply(A); v.setFromMatrixPosition(M); if (o.instanceColor) o.getColorAt(i, c); else c.setRGB(1, 1, 1); const b = get('r' + (o.material === NEEDLE ? 0 : 1) + zona(v.x, v.z), () => ({ m: o.material, L: [] })); b.L.push([M.clone(), c.getHex(THREE.LinearSRGBColorSpace)]); } gone.push(o); }
-    else if (o.material === bulbMat && o.parent && o.parent.userData.k) { const h = o.parent.children[1], hc = h.geometry.attributes.color, hs = h.geometry.attributes.size; const R = o.geometry.parameters.radius; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, A); M.multiplyMatrices(inv, o.matrixWorld).multiply(A); M.decompose(v, q, s); const b = get('l' + zona(v.x, v.z), () => ({ l: [] })); o.getColorAt(i, c); b.l.push([v.x, v.y, v.z, R * s.x, c.r, c.g, c.b, hc.getX(i), hc.getY(i), hc.getZ(i), hs.getX(i)]); } gone.push(o, h); }
+    if (!o.isInstancedMesh || !fixed(o)) return; if (o.geometry === BRANCH_GEO && (o.material === NEEDLE || o.material === NEEDLE_SNOW) && o.count < tanti) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, A); M.multiplyMatrices(inv, o.matrixWorld).multiply(A); v.setFromMatrixPosition(M); if (o.instanceColor) o.getColorAt(i, c); else c.setRGB(1, 1, 1); const b = get('r' + (o.material === NEEDLE ? 0 : 1) + zona(v.x, v.z), () => ({ m: o.material, L: [] })); b.L.push([M.clone(), c.getHex(THREE.LinearSRGBColorSpace)]); } gone.push(o); }
+    else if (o.material === bulbMat && o.parent && o.parent.userData.k) { const h = o.parent.children[1], hc = h.geometry.attributes.color, hs = h.geometry.attributes.size; const R = o.geometry.parameters.radius; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, A); M.multiplyMatrices(inv, o.matrixWorld).multiply(A); M.decompose(v, q, s); const b = get('l' + luci(v.x, v.z), () => ({ l: [] })); o.getColorAt(i, c); b.l.push([v.x, v.y, v.z, R * s.x, c.r, c.g, c.b, hc.getX(i), hc.getY(i), hc.getZ(i), hs.getX(i)]); } gone.push(o, h); }
   });
+  if (LITE) { const P = new Map(); group.traverse(o => { if (!o.isInstancedMesh || !o.userData.palla || !fixed(o) || o.count > 120) return; const k = o.material === MAT.gold ? 'cap' : 'orn'; if (!P.has(k)) P.set(k, []); P.get(k).push(o); }); for (const L of P.values()) { if (L.length < 2) continue; const n = L.reduce((a, o) => a + o.count, 0), r0 = L[0].userData.palla, I = new THREE.InstancedMesh(L[0].geometry, L[0].material, n); let j = 0; for (const o of L) for (let i = 0; i < o.count; i++, j++) { o.getMatrixAt(i, A); M.multiplyMatrices(inv, o.matrixWorld).multiply(A); v.setScalar(o.userData.palla / r0); M.scale(v); I.setMatrixAt(j, M); if (o.instanceColor) { o.getColorAt(i, c); I.setColorAt(j, c); } } I.userData.noBake = true; I.raycast = () => {}; group.add(I); gone.push(...L); } }
   gone.forEach(o => o.parent.remove(o)); for (const b of B.values()) {
     if (b.L) { const o = new THREE.InstancedMesh(BRANCH_GEO, b.m, b.L.length); b.L.forEach(([m, k], i) => { o.setMatrixAt(i, m); o.setColorAt(i, c.setHex(k, THREE.LinearSRGBColorSpace)); }); o.userData.noBake = true; o.raycast = () => {}; group.add(o); continue; }
-    const n = b.l.length, o = new THREE.InstancedMesh(new THREE.SphereGeometry(1, ...(IS_LITE ? [6, 4] : [9, 7])), bulbMat, n), hg = new THREE.BufferGeometry(), p = new Float32Array(n * 3), k = new Float32Array(n * 3), z = new Float32Array(n); b.l.forEach((l, i) => { M.makeScale(l[3], l[3] * 1.35, l[3]).setPosition(l[0], l[1], l[2]); o.setMatrixAt(i, M); o.setColorAt(i, c.setRGB(l[4], l[5], l[6])); p.set(l.slice(0, 3), i * 3); k.set(l.slice(7, 10), i * 3); z[i] = l[10]; }); o.userData.noBake = true; o.raycast = () => {}; hg.setAttribute('position', new THREE.BufferAttribute(p, 3)); hg.setAttribute('color', new THREE.BufferAttribute(k, 3)); hg.setAttribute('size', new THREE.BufferAttribute(z, 1)); const h = new THREE.Points(hg, haloMat); h.renderOrder = 3; h.userData.noBake = true; h.raycast = () => {}; group.add(o, h);
+    const n = b.l.length, o = new THREE.InstancedMesh(new THREE.SphereGeometry(1, ...(IS_LITE ? [6, 3] : [9, 7])), bulbMat, n), hg = new THREE.BufferGeometry(), p = new Float32Array(n * 3), k = new Float32Array(n * 3), z = new Float32Array(n); b.l.forEach((l, i) => { M.makeScale(l[3], l[3] * 1.35, l[3]).setPosition(l[0], l[1], l[2]); o.setMatrixAt(i, M); o.setColorAt(i, c.setRGB(l[4], l[5], l[6])); p.set(l.slice(0, 3), i * 3); k.set(l.slice(7, 10), i * 3); z[i] = l[10]; }); o.userData.noBake = true; o.raycast = () => {}; hg.setAttribute('position', new THREE.BufferAttribute(p, 3)); hg.setAttribute('color', new THREE.BufferAttribute(k, 3)); hg.setAttribute('size', new THREE.BufferAttribute(z, 1)); const h = new THREE.Points(hg, haloMat); h.renderOrder = 3; h.userData.noBake = true; h.raycast = () => {}; group.add(o, h);
   }
 }
 function bulbs(P, size, cols = DEF_BULBS) {
@@ -150,10 +151,28 @@ function wreath(parent, x, y, z, R, ry = 0) { const g = new THREE.Group(); g.pos
 function blobAt(parent, x, y, z, sx, sz) { const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), MAT.blob); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.004, z); m.renderOrder = 1; parent.add(m); return m; }
 // facce per la roba che sta ferma: le stesse in tutte le qualità, sennò la luce precalcolata non combacia
 const FERMO = n => Math.max(6, Math.round(n * 0.6));
+// La luce è scritta nei vertici: un lato lungo otto metri (colonne, zoccoli, cornicioni) ne avrebbe solo agli estremi,
+// e verrebbe scuro in mezzo alla stanza illuminata. Qui i lati più lunghi di L si spezzano a metà finché bastano.
+// La scelta dipende solo dal lato, quindi due triangoli vicini lo spezzano nello stesso punto e non si aprono fessure.
+function spezza(g, L) {
+  const names = Object.keys(g.attributes), A = names.map(k => ({ n: g.attributes[k].itemSize, v: Array.from(g.attributes[k].array) })), P = A[names.indexOf('position')].v; let ix = Array.from(g.index.array), nv = P.length / 3, L2 = L * L, toccato = false;
+  const lungo = (a, b) => (P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2 > L2;
+  for (let giro = 0; giro < 7; giro++) {
+    const M = new Map(), mid = (a, b) => { const k = a < b ? a * 4194304 + b : b * 4194304 + a; let m = M.get(k); if (m === undefined) { m = nv++; M.set(k, m); for (const q of A) for (let j = 0; j < q.n; j++) q.v.push((q.v[a * q.n + j] + q.v[b * q.n + j]) / 2); } return m; }, out = []; let n = 0;
+    for (let i = 0; i < ix.length; i += 3) {
+      let a = ix[i], b = ix[i + 1], c = ix[i + 2], x = lungo(a, b), y = lungo(b, c), z = lungo(c, a); const s = x + y + z; if (!s) { out.push(a, b, c); continue; } n++;
+      if (s === 3) { const p = mid(a, b), q = mid(b, c), r = mid(c, a); out.push(a, p, r, p, b, q, r, q, c, p, q, r); continue; }
+      if (s === 1) { while (!x) { [a, b, c] = [b, c, a]; [x, y, z] = [y, z, x]; } const p = mid(a, b); out.push(a, p, c, p, b, c); continue; }
+      while (x) { [a, b, c] = [b, c, a]; [x, y, z] = [y, z, x]; } const q = mid(b, c), r = mid(c, a); out.push(c, r, q, r, a, q, a, b, q); // lunghi bc e ca
+    }
+    ix = out; if (!n) break; toccato = true;
+  }
+  if (!toccato) return g; const h = new THREE.BufferGeometry(); names.forEach((k, i) => h.setAttribute(k, new THREE.BufferAttribute(new Float32Array(A[i].v), A[i].n))); h.setIndex(new THREE.BufferAttribute(new Uint32Array(ix), 1)); return h;
+}
 // fusione delle geometrie statiche di un gruppo (meno chiamate di disegno = più fluidità sul Quest).
 // Restituisce l'elenco di chi riceve la luce precalcolata: i piani grandi (mappa di luce) e il resto (luce per vertice).
 // spicchio(x, z): se c'è, i materiali più pesanti si dividono in spicchi, così quello che sta alle spalle non si disegna
-function bakeStatic(group, spicchio) {
+function bakeStatic(group, spicchio, L = 1.05, R = 1e9) {
   group.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), buckets = new Map(), out = [];
   const dyn = o => { for (let p = o; p && p !== group; p = p.parent) if (p.userData.dynamic || p.userData.noBake || p.userData.target) return true; return false; };
   const list = []; group.traverse(o => { if (o.isMesh) list.push(o); });
@@ -175,14 +194,15 @@ function bakeStatic(group, spicchio) {
     if (fam === 'zucchero' && m === MAT.candyM && gg.attributes.uv) { const u = gg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 2.2, u.getY(i) * 2.2); }
     if (!gg.index) { const n = gg.attributes.position.count, ix = new Uint32Array(n); for (let i = 0; i < n; i++) ix[i] = i; gg.setIndex(new THREE.BufferAttribute(ix, 1)); }
     const mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); gg.applyMatrix4(mw); if (mw.determinant() < 0) { const ix = gg.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } }
+    if (m !== MAT.blob) { gg.computeBoundingBox(); const q = gg.boundingBox, d = [q.max.x - q.min.x, q.max.y - q.min.y, q.max.z - q.min.z].sort((x, y) => y - x); if (d[0] > L && d[1] > 0.045 && Math.hypot((q.max.x + q.min.x) / 2, (q.max.z + q.min.z) / 2) < R) gg = spezza(gg, L); }
     const b = buckets.get(key); b.geos.push(gg); b.meshes.push(o);
   }
-  if (spicchio) for (const [key, b] of [...buckets]) { if (b.mat === MAT.blob || b.geos.reduce((a, g) => a + g.index.count / 3, 0) < 12000) continue; buckets.delete(key); b.geos.forEach((g, i) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new V3()), k = key + '|' + spicchio(c.x, c.z, g.boundingBox); if (!buckets.has(k)) buckets.set(k, { mat: b.mat, geos: [], meshes: [], sp: true }); const q = buckets.get(k); q.geos.push(g); q.meshes.push(b.meshes[i]); }); }
+  if (spicchio) for (const [key, b] of [...buckets]) { if (b.mat === MAT.blob || b.geos.reduce((a, g) => a + g.index.count / 3, 0) < 12000) continue; buckets.delete(key); b.geos.forEach((g, i) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new V3()), k = key + '|' + spicchio(c.x, c.z, g.boundingBox); if (!buckets.has(k)) buckets.set(k, { mat: b.mat, geos: [], meshes: [], sp: true }); const q = buckets.get(k); q.zona = k.split('|')[1]; q.geos.push(g); q.meshes.push(b.meshes[i]); }); }
   for (const b of buckets.values()) {
     // chi non ha le coordinate della trama o il colore li riceve neutri, così si fonde con gli altri
     for (const [k, n, v] of [['uv', 2, 0], ['color', 3, 1]]) if (b.geos.some(g => g.attributes[k])) for (const g of b.geos) if (!g.attributes[k]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * n).fill(v), n));
     const merged = mergeGeometries(b.geos, false); if (!merged) { console.warn('fusione non riuscita'); continue; } b.meshes.forEach(m => m.parent.remove(m));
-    const mm = new THREE.Mesh(spicchio ? weld(merged) : merged, b.mat); mm.userData.sp = !!b.sp; if (b.mat === MAT.blob) mm.renderOrder = 1; else out.push(mm); group.add(mm);
+    const mm = new THREE.Mesh(spicchio ? weld(merged) : merged, b.mat); mm.userData.sp = !!b.sp; mm.userData.zona = b.zona; if (b.mat === MAT.blob) mm.renderOrder = 1; else out.push(mm); group.add(mm);
   }
   return out;
 }

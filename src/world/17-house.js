@@ -187,7 +187,7 @@ const clockHands = {};
 function winterScene(seed) { return canvasTex(1024, 768, (g, w, h) => { g.scale(4, 4); w /= 4; h /= 4; srand(seed * 31); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, seed % 2 ? '#1b2a5a' : '#2a3a7a'); gr.addColorStop(1, '#9ab0d8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let k = 0; k < 40; k++) g.fillRect(sr() * w, sr() * h * 0.6, 2, 2); g.fillStyle = '#dfe8f5'; g.beginPath(); g.moveTo(0, h * 0.7); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.6 + 0.1 * Math.sin(x * 0.03 + seed))); g.lineTo(w, h); g.lineTo(0, h); g.fill(); g.fillStyle = '#1f4a32'; for (let k = 0; k < 6; k++) { const x = sr() * w, y = h * 0.75; g.beginPath(); g.moveTo(x, y - 40); g.lineTo(x - 14, y); g.lineTo(x + 14, y); g.fill(); } g.fillStyle = '#a3261c'; g.fillRect(w * 0.6, h * 0.62, 40, 28); g.fillStyle = '#ffd77a'; g.fillRect(w * 0.6 + 14, h * 0.62 + 10, 10, 10); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(w * 0.6 - 6, h * 0.62); g.lineTo(w * 0.6 + 20, h * 0.62 - 18); g.lineTo(w * 0.6 + 46, h * 0.62); g.fill(); }); }
 const candleFlames = [];
 function flameAt(parent, x, y, z) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.flame, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xffc070 })); f.scale.set(0.035, 0.06, 1); f.position.set(x, y, z); parent.add(f); return f; }
-function buildMagicDoor(G, x, z, ry) {
+function buildMagicDoor(G, x, z, ry, viva = true) {
   const d = new THREE.Group(); d.position.set(x, 0, z); d.rotation.y = ry; d.userData.dynamic = true; G.add(d);
   const arch = new THREE.Shape(); arch.moveTo(-0.75, 0); arch.lineTo(0.75, 0); arch.lineTo(0.75, 1.8); arch.absarc(0, 1.8, 0.75, 0, Math.PI, false); arch.lineTo(-0.75, 0);
   const hole = new THREE.Path(); hole.moveTo(-0.6, 0); hole.lineTo(-0.6, 1.8); hole.absarc(0, 1.8, 0.6, Math.PI, 0, true); hole.lineTo(0.6, 0); hole.lineTo(-0.6, 0); arch.holes.push(hole);
@@ -196,9 +196,9 @@ function buildMagicDoor(G, x, z, ry) {
   const leafShape = new THREE.Shape(); leafShape.moveTo(-0.6, 0); leafShape.lineTo(0.6, 0); leafShape.lineTo(0.6, 1.8); leafShape.absarc(0, 1.8, 0.6, 0, Math.PI, false); leafShape.lineTo(-0.6, 0);
   addMesh(d, new THREE.ExtrudeGeometry(leafShape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }), MAT.blue, 0, 0, -0.01);
   addMesh(d, starGeo(0.22, 0.04), MAT.gold, 0, 1.6, 0.06);
-  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI; addMesh(d, new THREE.SphereGeometry(0.02, 8, 6), glowMat(0xfff0b0, 2), Math.cos(a) * 0.5, 1.8 + Math.sin(a) * 0.5, 0.06); }
+  addMesh(d, mergeGeometries(Array.from({ length: 14 }, (_, k) => { const a = k / 14 * Math.PI; return new THREE.SphereGeometry(0.02, 8, 6).translate(Math.cos(a) * 0.5, 1.8 + Math.sin(a) * 0.5, 0.06); })), glowMat(0xfff0b0, 2));
   const sign = textSign(['FABBRICA DEI GIOCATTOLI'], 1.4, 0.24, { w: 768, h: 132 }); sign.position.set(0, 2.85, 0.03); d.add(sign);
   const sp = []; const smat = new THREE.SpriteMaterial({ map: TEX.sparkle, color: 0xfff0b0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  for (let k = 0; k < 24; k++) { const s = new THREE.Sprite(smat); s.userData.ph = k / 24; s.scale.setScalar(0.08); d.add(s); sp.push(s); }
+  for (let k = 0; k < (viva ? 24 : 0); k++) { const s = new THREE.Sprite(smat); s.userData.ph = k / 24; s.scale.setScalar(0.08); d.add(s); sp.push(s); }
   return { group: d, glow, sp, power: 0.3, target: 0.3 };
 }

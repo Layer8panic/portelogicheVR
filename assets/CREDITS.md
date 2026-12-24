@@ -51,4 +51,4 @@ Incluse in `app/app.js`, insieme al decodificatore Basis Universal (Apache 2.0) 
 Babbo Natale, gli elfi e le renne sono modelli originali creati con il codice (nessun personaggio protetto da copyright). La renna capofila, *Stella*, porta una lanterna a forma di stella dorata.
 
 ## Video
-`media/gameplay.mp4` è girato dentro il gioco, fotogramma per fotogramma, con i suoni che il gioco fa in quel momento.
+`media/presentazione.mp4` è girato dentro il gioco (versione 5), fotogramma per fotogramma.

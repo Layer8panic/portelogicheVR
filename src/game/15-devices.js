@@ -34,6 +34,8 @@ class Device {
   local(p, out) { return this.group.worldToLocal(out.copy(p)); }
   localVel(v, out) { this.group.getWorldQuaternion(_q2); return out.copy(v).applyQuaternion(_q2.invert()); }
   active() { return isVisibleChain(this.group); }
+  // la mano che ha appena lasciato il comando si allontana senza urtarlo: conta di nuovo quando se n'è andata
+  libere(touches, c, r = 0.16) { if (this.lascia == null) return touches; const L = touches.filter(t => t.hand === this.lascia); if (L.length && !L.some(t => t.pos.distanceTo(c) < r)) { this.lascia = null; return touches; } return touches.filter(t => t.hand !== this.lascia); }
   setValue(v) { if (v !== this.node.value) { this.node.value = v; this.group.getWorldPosition(_v4); synth.play('relay', 0.6, 1, _v4); synth.play(v ? 'on' : 'off', 0.4, 1, _v4); if (this.holder) hapticPulse(this.holder.i, 0.6, 40); } }
 }
 // rubinetto a ruota: si gira con la mano (o con un dito, come una manovella)
@@ -60,11 +62,11 @@ class ValveInput extends Device {
     if (Math.hypot(_v4.x, _v4.y, _v4.z) > 0.4) { this.onRelease(I); I.held = null; }
   }
   // lasciata la ruota, finisce da sola la corsa verso il fermo più vicino: le dita che si aprono non la fanno tornare indietro
-  onRelease(I) { if (this.holder !== I) return; this.holder = null; this.vel = 0; this.rest = 1.6; this.auto = this.angle > this.maxA * 0.5 ? this.maxA : 0; }
+  onRelease(I) { if (this.holder !== I) return; this.holder = null; this.vel = 0; this.rest = 1.6; this.lascia = I.i; this.auto = this.angle > this.maxA * 0.5 ? this.maxA : 0; }
   click() { this.auto = this.node.value ? 0 : this.maxA; synth.play('squeak', 0.9, 1, this.group.getWorldPosition(new V3())); }
   touch(touches) {
     if (this.holder || this.rest > 0 || !this.active()) return;
-    for (const t of touches) { if (!t.index) continue; this.local(t.pos, _v4); const r = Math.hypot(_v4.x, _v4.y); if (Math.abs(r - this.R) < 0.035 && Math.abs(_v4.z - 0.05) < 0.05 && r > 0.02) { this.localVel(t.vel, _v5); const vt = (-_v4.y * _v5.x + _v4.x * _v5.y) / r; if (Math.abs(vt) > 0.08) { this.vel = clamp(vt / this.R, -5.5, 5.5); this.auto = null; } } }
+    for (const t of this.libere(touches, this.group.getWorldPosition(_v1), 0.24)) { if (!t.index) continue; this.local(t.pos, _v4); const r = Math.hypot(_v4.x, _v4.y); if (Math.abs(r - this.R) < 0.035 && Math.abs(_v4.z - 0.05) < 0.05 && r > 0.02) { this.localVel(t.vel, _v5); const vt = (-_v4.y * _v5.x + _v4.x * _v5.y) / r; if (Math.abs(vt) > 0.08) { this.vel = clamp(vt / this.R, -5.5, 5.5); this.auto = null; } } }
   }
   update(dt) {
     this.rest = Math.max(0, this.rest - dt); if (!this.holder && this.auto === null && Math.abs(this.vel) < 0.25 && this.angle > 0.01 && this.angle < this.maxA - 0.01) this.auto = this.angle > this.maxA * 0.5 ? this.maxA : 0;
@@ -110,9 +112,9 @@ class KeySwitch extends Device {
   haloSize() { return 0.14; }
   onGrab(I) { if (!this.active()) return false; this.holder = I; this.r0 = this.roll(I); this.a0 = this.angle; this.auto = null; return true; }
   onHold(I, dt) { if (this.holder !== I) return; let d = this.roll(I) - this.r0; d = Math.atan2(Math.sin(d), Math.cos(d)); this.angle = clamp(this.a0 - d, 0, Math.PI / 2); if (this.grabCenter(_v5).distanceTo(I.pos) > 0.3) { this.onRelease(I); I.held = null; } }
-  onRelease(I) { if (this.holder === I) { this.holder = null; this.auto = this.angle > Math.PI / 4 ? Math.PI / 2 : 0; } }
+  onRelease(I) { if (this.holder === I) { this.holder = null; this.lascia = I.i; this.auto = this.angle > Math.PI / 4 ? Math.PI / 2 : 0; } }
   click() { this.auto = this.node.value ? 0 : Math.PI / 2; }
-  touch(touches) { if (this.holder || !this.active()) return; let any = false; const c = this.grabCenter(_v5); for (const t of touches) if (t.pos.distanceTo(c) < 0.045 + t.r) any = true; if (any && !this.wasTouch) this.click(); this.wasTouch = any; }
+  touch(touches) { if (this.holder || !this.active()) return; let any = false; const c = this.grabCenter(_v5); for (const t of this.libere(touches, c)) if (t.pos.distanceTo(c) < 0.045 + t.r) any = true; if (any && !this.wasTouch) this.click(); this.wasTouch = any; }
   update(dt) {
     if (!this.holder && this.auto !== null) { const d = this.auto - this.angle; this.angle += Math.sign(d) * Math.min(Math.abs(d), dt * 7); if (Math.abs(d) < 0.01) { this.angle = this.auto; this.auto = null; synth.play('keyturn', 0.7, 1, this.group.getWorldPosition(_v4)); } }
     this.key.rotation.z = -this.angle; this.setValue(this.angle > Math.PI / 4); setLamp(this.lampM, this.node.value); this.lbl.update(this.node.value);
@@ -137,11 +139,11 @@ class CandyLever extends Device {
   haloSize() { return 0.11; }
   onGrab(I) { if (!this.active()) return false; this.holder = I; return true; }
   onHold(I, dt) { if (this.holder !== I) return; this.local(I.pos, _v4); const dy = _v4.y - 0.035, dz = _v4.z; const tgt = clamp(Math.atan2(dz, Math.max(0.02, dy)), -LMAX, LMAX), prev = this.theta; this.theta += (tgt - this.theta) * Math.min(1, dt * 20); this.w = (this.theta - prev) / Math.max(dt, 1e-3); if (Math.hypot(_v4.x, dy, dz) > 0.45) { this.onRelease(I); I.held = null; } }
-  onRelease(I) { if (this.holder === I) this.holder = null; }
+  onRelease(I) { if (this.holder === I) { this.holder = null; this.lascia = I.i; } }
   click() { this.w = this.theta > 0 ? -9 : 9; }
   touch(touches) {
-    if (this.holder || !this.active()) return; const k = this.knobLocal(_v5); let any = false;
-    for (const p of touches) {
+    if (this.holder || !this.active()) return; const L = this.libere(touches, this.grabCenter(_v1)), k = this.knobLocal(_v5); let any = false;
+    for (const p of L) {
       this.local(p.pos, _v4); const d = _v4.distanceTo(k), R = 0.038 + p.r; if (d >= R) continue; any = true;
       const tx = 0, ty = -Math.sin(this.theta), tz = Math.cos(this.theta); const side = Math.sign((k.y - _v4.y) * ty + (k.z - _v4.z) * tz) || 1;
       this.theta += side * (R - d) / LR * 0.9; this.localVel(p.vel, _v3); const vt = _v3.y * ty + _v3.z * tz; if (side * vt > 0) this.w = side * Math.max(Math.abs(this.w), Math.abs(vt) / LR);
@@ -184,7 +186,7 @@ class SackInput extends Device {
     super(frame, pos, node); const g = this.group, H = 0.8; this.locked = false; this.item = null; this.auto = null;
     const sg = latheS([[0.001, 0], [0.2, 0.01], [0.235, 0.2], [0.21, 0.5], [0.165, 0.68], [0.18, 0.74], [0.2, 0.8]], 64, 60); crease(sg, 0.03, 5, 9); const m = mat.clone(); m.userData = {}; patch(m, mat.userData.fx); m.side = THREE.DoubleSide; addMesh(g, sg, m); addMesh(g, new THREE.TorusGeometry(0.17, 0.012, 10, 48), MAT.gold, 0, 0.68, 0, Math.PI / 2);
     this.lampM = lamp(g, 0, 0.6, 0.2, 0.017); this.lbl = inputLabel(g, node, desc, 0, 1.18, 0); this.slot = new V3(); this.H = H; frame.updateMatrixWorld(true); g.updateMatrixWorld(true); g.localToWorld(this.slot.set(0, H + 0.015, 0));
-    this.gift = new Prop({ name: 'Pacco', kind: 'pacco', noPush: true, mesh: giftBox(0.17, 0.15, 0.17, giftIdx, giftIdx + 1), half: [0.085, 0.075, 0.085], mass: 0.25, sound: 'soft', area: 'factory', respawn: 3, home: { pos: giftHome, quat: frame.getWorldQuaternion(new Q()) } }); this.gift.onClick = p => { if (p.state === 'socket') p.respawnHome(true); else this.put(p); };
+    this.gift = new Prop({ name: 'Pacco', kind: 'pacco', noPush: true, mesh: giftBox(0.15, 0.135, 0.15, giftIdx, giftIdx + 1), half: [0.075, 0.0675, 0.075], mass: 0.25, sound: 'soft', area: 'factory', respawn: 3, home: { pos: giftHome, quat: frame.getWorldQuaternion(new Q()) } }); this.gift.onClick = p => { if (p.state === 'socket') p.respawnHome(true); else this.put(p); };
     SACKS.push(this);
   }
   put(p) { if (this.item || p.socketOwner && p.state === 'socket') return; if (p.holder) { p.holder.held = null; p.holder = null; } p.state = 'socket'; p.socketOwner = this; const b = p.body; b.type = CANNON.Body.KINEMATIC; b.collisionResponse = false; b.velocity.setZero(); b.angularVelocity.setZero(); this.item = p; this.dropT = 0; this.near = null; synth.play('tonfo', 0.7, 1, this.slot); }

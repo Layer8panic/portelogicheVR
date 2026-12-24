@@ -37,5 +37,5 @@ function lodFuse(root) {
 let lodT = 0;
 function updateLOD(dt, eye) {
   if (!LITE || game.area !== 'factory' || (lodT -= dt) > 0) return; lodT = 0.4; updateLontano(eye); const far = (p, d) => Math.hypot(p.x - eye.x, p.z - eye.z) > d;
-  for (const s of stations) s.setFar(s.idx !== game.stIdx && far(s.frame.position, 4.6)); lab.setFar(game.phase !== 'lab' && far(lab.frame.position, 4.6)); for (const e of elves) if (e.root.visible) e.setFar(!e.walk && !(e.talking > 0) && far(e.root.position, 5.2));
+  for (const s of stations) s.setFar(s.idx !== game.stIdx && far(s.frame.position, 4.6)); lab.setFar(game.phase !== 'lab' && far(lab.frame.position, 4.6)); for (const e of elves) if (e.root.visible) e.setFar(!e.walk && !(e.talking > 0) && far(e.root.position, 4.8));
 }

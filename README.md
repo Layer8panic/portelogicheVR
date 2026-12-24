@@ -4,7 +4,7 @@ Esperienza **WebXR** per **Meta Quest 3 / 3S** (funziona anche su PC) che insegn
 
 ▶ **Gioca:** https://layer8panic.github.io/portelogicheVR/
 
-🎬 Il gioco in un video, con le immagini e i suoni di chi gioca: [media/gameplay.mp4](media/gameplay.mp4)
+🎬 Video di 60 secondi (girato con la versione 5, prima che le stazioni venissero rifatte): [media/presentazione.mp4](media/presentazione.mp4)
 
 ## Come si gioca
 - **Nel visore:** apri il link nel browser del Quest e premi **ENTRA AL POLO NORD**. Mani o controller, come preferisci: afferra leve, ruote, chiavi e pacchi, premi i pulsanti con le dita. Joystick sinistro per camminare, destro per girarti, tasto `A` per saltare una battuta. A mani nude non serve nessuna levetta: ogni scena ti mette già davanti alla macchina, e girando un palmo verso il viso compaiono tre pulsanti (salta, ripeti, al posto). Si può giocare anche da seduti, la scena si alza da sola quanto basta.
@@ -51,7 +51,7 @@ python3 -m http.server 8000   # poi apri http://localhost:8000
 - **Texture** fino a 2048 px compresse in KTX2 (restano compresse anche in memoria), più una grana fine che si ripete ogni pochi centimetri: è quella che tiene i dettagli nitidi da vicino.
 - **Aurora boreale** fatta di grandi tende di luce, stelle nitide anche nel visore, neve che scende da 26 metri mossa dalla scheda grafica, tetto della fabbrica in vetro.
 - **Pelliccia a strati**, abeti con rami e aghi, volti modellati, occhi con cornea lucida.
-- **Versione per il visore**: le macchine e gli elfi lontani si disegnano in una o due chiamate, da vicino torna tutto il dettaglio. Al caricamento le forme più fitte vengono alleggerite, senza che si veda la differenza.
+- **Versione per il visore**: tutto quello che ha un colore pieno si disegna in una chiamata sola per spicchio di sala, i cartelli stanno in un foglio unico e il corpo di un elfo passa da una quarantina di pezzi a una decina. Gli elfi lontani hanno pochi triangoli ma si muovono lo stesso, da vicino torna tutto il dettaglio. Al caricamento le forme più fitte vengono alleggerite, senza che si veda la differenza.
 - **Tre livelli**: *leggera* (Quest), *alta* e *ultra* (PC). Il gioco sceglie da solo e scende di livello se la fluidità cala. Si può forzare dal pannello o con `?q=visore`, `?q=alta`, `?q=ultra`.
 - **📷 Foto 8K** (PC): salva un'immagine da 7680 × 4320 pixel di quello che stai guardando.
 - **Nessun CDN**: tutto è nel repository, anche i modelli di mani e controller, quindi non serve raggiungere altri siti.

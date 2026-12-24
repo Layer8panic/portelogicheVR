@@ -11,6 +11,7 @@ core/10-geometry.js
 core/10b-assets.js
 core/10c-lod.js
 core/10d-snellisci.js
+core/10e-unisci.js
 world/11-characters.js
 world/12-reindeer-sleigh.js
 world/13-outdoor.js
@@ -24,6 +25,7 @@ world/18a-parti.js
 world/18e-linea.js
 world/18f-festa.js
 world/18g-comparse.js
+world/18h-pareti.js
 game/18d-quadro.js
 game/19-stations.js
 game/19b-lab.js

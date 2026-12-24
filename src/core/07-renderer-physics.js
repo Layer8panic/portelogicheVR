@@ -76,7 +76,7 @@ function buildPost(w, h) {
   post.final = new ShaderPass(FINAL_SHADER); post.final.material.toneMapped = false; c.addPass(post.final); post.final.uniforms.uRes.value.set(w, h); post.w = w; post.h = h;
 }
 // su uno schermo in piedi (il telefono) si apre l'angolo, così la macchina ci sta tutta in larghezza
-const fovFor = a => a >= 1.25 ? 70 : clamp(2 * Math.atan(Math.tan(0.72) / a) * 180 / Math.PI, 70, 104);
+const fovFor = a => a >= 1.25 ? 70 : clamp(2 * Math.atan(Math.tan(0.72) / a) * 180 / Math.PI, 70, 110);
 function sizeAll() {
   const w = window.innerWidth, h = window.innerHeight, r = Math.min(window.devicePixelRatio * (quality.name === 'ultra' && window.devicePixelRatio < 1.5 ? 1.5 : 1), quality.q.ratio);
   camera.aspect = w / h; if (!renderer.xr.isPresenting) camera.fov = fovFor(camera.aspect); camera.updateProjectionMatrix(); if (!renderer.xr.isPresenting) { renderer.setPixelRatio(r); renderer.setSize(w, h); }

@@ -51,6 +51,7 @@ function setArea(a) {
   game.area = a; synth.room(a);
   houseGroup.visible = a !== 'factory'; houseExt.visible = a !== 'factory'; yardGroup.visible = a !== 'factory'; factoryGroup.visible = a === 'factory'; team.group.visible = a !== 'factory' && team.state !== 'gone';
   const L = AREA_LOOK[a]; keyLight.color.setHex(L.key); keyLight.intensity = L.ki; KEY.dir.set(...L.dir).normalize(); G.uKeyPos.value.set(...L.pos); G.uKeyCol.value.setHex(L.key); renderer.toneMappingExposure = L.exp; snowfall.area(a);
+  if (outdoor.userData.dentro) outdoor.userData.dentro(a === 'factory');
   // dal vicino al lontano: quello che resta nascosto non costa niente
   houseGroup.renderOrder = a === 'house' ? -2 : 1; factoryGroup.renderOrder = -2; houseExt.renderOrder = a === 'yard' ? -1 : 1; yardGroup.renderOrder = a === 'yard' ? -1 : 2; outdoor.renderOrder = 3; relight();
   props.forEach(p => { if (p.state !== 'hidden') p.mesh.visible = (p.area === 'factory') === (a === 'factory'); }); board.group.visible = a === 'factory' && game.phase !== 'lab' && game.phase !== 'tree'; ASSETS.envFor(a);

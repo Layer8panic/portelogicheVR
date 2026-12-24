@@ -48,7 +48,7 @@ function buildFactory() {
   wallG(new V3(-11.6, 0, -30.6), new V3(-11.6, 0, -49.4), 8); wallG(new V3(11.6, 0, -30.6), new V3(11.6, 0, -49.4), 8); wallG(new V3(-11.4, 0, -49.6), new V3(11.4, 0, -49.6), 10); wallG(new V3(-11.4, 0, -30.4), new V3(11.4, 0, -30.4), 10);
   const s1 = textSign(['FABBRICA DEI GIOCATTOLI DI BABBO NATALE'], 6.0, 0.7, { w: 1536, h: 180 }); s1.position.set(0, 5.2, -30.06); s1.rotation.y = Math.PI; G.add(s1);
   for (const sx of [-1, 1]) { const s = textSign(['BUON NATALE!'], 3.0, 0.6, { w: 1024, h: 200, bg: '#1f6a3a' }); s.position.set(sx * 11.94, 2.4, -40); s.rotation.y = -sx * Math.PI / 2; G.add(s); }
-  buildMagicDoor(G, 0, -30.05, Math.PI);
+  buildMagicDoor(G, 0, -30.05, Math.PI, false);
   // grande albero centrale con regali e staccionata di zucchero
   const rr = new THREE.Mesh(new THREE.CircleGeometry(3.2, 64), MAT.rugRound); rr.rotation.x = -Math.PI / 2; rr.position.set(0, 0.006, -40); G.add(flag(rr, 60));
   const starMat = STAR_MAT.clone(); starMat.emissiveIntensity = 0; srand(77); const T = christmasTree(TREE_H, TREE_R, { ornaments: 230, lights: 1, rings: 7, starMat }); T.position.copy(FC); G.add(T); factoryFx.tree = T; T.userData.star.scale.setScalar(1.45); T.userData.star.position.y += 0.1; tree.obj = T; tree.starMat = starMat;
@@ -66,7 +66,13 @@ function buildFactory() {
   // tavolo dei giocattoli all'ingresso
   addMesh(G, rbox(1.6, 0.06, 0.7, 0.03), MAT.wood, -2.7, 0.75, -30.75); for (const [x, z] of [[-3.4, -30.45], [-2.0, -30.45], [-3.4, -31.05], [-2.0, -31.05]]) addMesh(G, new THREE.CylinderGeometry(0.035, 0.035, 0.74, 10), MAT.darkWood, x, 0.37, z);
   addStaticBox(-2.7, 0.75, -30.75, 0.8, 0.03, 0.35); nav('factory', -3.6, -1.8, -31.15, -30.3);
-  for (const [x, z] of [[-9.6, -30.7], [9.6, -30.7]]) { addMesh(G, rbox(2.2, 2.4, 0.5, 0.04), MAT.darkWood, x, 1.2, z); for (const y of [0.6, 1.2, 1.8]) addMesh(G, rbox(2.1, 0.04, 0.46, 0.01), MAT.wood, x, y, z); for (let k = 0; k < 9; k++) { const b = giftBox(0.28, 0.24, 0.28, k, k); b.position.set(x - 0.8 + (k % 3) * 0.75, 0.62 + Math.floor(k / 3) * 0.6 + 0.12, z); G.add(b); } nav('factory', x - 1.2, x + 1.2, z - 0.4, -30); }
+  // due credenze aperte ai lati del portone, piene di pacchi e di giocattoli pronti
+  for (const x of [-9.6, 9.6]) {
+    const g = new THREE.Group(); g.position.set(x, 0, -30.1); g.rotation.y = Math.PI; G.add(g); srand(960 + x);
+    addMesh(g, rbox(2.2, 2.26, 0.03, 0.008), MAT.darkWood, 0, 1.17, 0.045); for (const s of [-1, 1]) addMesh(g, rbox(0.055, 2.3, 0.46, 0.012), MAT.wood, s * 1.09, 1.15, 0.26); for (const y of [0.09, 0.66, 1.2, 1.72]) { addMesh(g, rbox(2.14, 0.04, 0.44, 0.01), MAT.wood, 0, y, 0.26); addMesh(g, rbox(2.14, 0.018, 0.014, 0.005), MAT.gold, 0, y + 0.008, 0.483); } addMesh(g, rbox(2.34, 0.075, 0.54, 0.022), MAT.red, 0, 2.325, 0.27); addMesh(g, rbox(2.36, 0.018, 0.555, 0.006), MAT.gold, 0, 2.368, 0.27);
+    for (let k = 0; k < 4; k++) pacco(g, -0.78 + k * 0.52, 0.11, 0.26, srr(0.38, 0.46), srr(0.28, 0.42), 0.34, srr(-0.12, 0.12), (sr() * 8) | 0); for (let k = 0; k < 9; k++) toyAt(g, (sr() * 14) | 0, -0.94 + k * 0.235, 0.68, 0.27, srr(-0.5, 0.5), 1.45); for (let k = 0; k < 6; k++) pacco(g, -0.88 + k * 0.35, 1.22, 0.26, srr(0.22, 0.3), srr(0.2, 0.34), 0.28, srr(-0.2, 0.2), (sr() * 8) | 0); for (let k = 0; k < 9; k++) toyAt(g, (sr() * 14) | 0, -0.94 + k * 0.235, 1.74, 0.27, srr(-0.5, 0.5), 1.45); for (let k = 0; k < 3; k++) pacco(g, -0.62 + k * 0.6, 2.37, 0.27, 0.36, srr(0.24, 0.34), 0.34, srr(-0.3, 0.3), (sr() * 8) | 0);
+    nav('factory', x - 1.2, x + 1.2, -31.0, -30);
+  }
   // lampade industriali smaltate: una sopra ogni macchina, più il giro interno intorno all'albero
   const shade = new THREE.LatheGeometry([[0.05, 0.26], [0.07, 0.24], [0.09, 0.17], [0.24, 0.08], [0.36, 0.0], [0.365, -0.012], [0.35, -0.006], [0.23, 0.07], [0.08, 0.15]].map(p => new THREE.Vector2(...p)), 48), SM = new THREE.MeshPhysicalMaterial({ color: 0x14402a, roughness: 0.3, clearcoat: 1, side: THREE.DoubleSide });
   const pend = (x, y, z, I, solo) => { addMesh(G, shade, SM, x, y, z); addMesh(G, new THREE.CylinderGeometry(0.008, 0.008, 8 - y - 0.25, 8), MAT.iron, x, (8 + y + 0.25) / 2, z); addMesh(G, new THREE.SphereGeometry(0.06, 20, 14), glowMat(0xffc888, 9), x, y + 0.05, z); G.add(bulbs([[x, y + 0.02, z]], 0.018, [0xffb868])); if (solo) bakeLight('factory', 0xffe0b8, I, 0.12, x, y - 0.06, z); else addLight(factoryLights, 0xffe0b8, I, 16, x, y - 0.06, z, 0.09); };
@@ -84,6 +90,6 @@ function buildFactory() {
     const shade = g => { const n = g.attributes.normal, a = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) a.fill(0.3 + 0.45 * Math.max(0, n.getY(i)) + 0.28 * Math.max(0, n.getZ(i)), i * 3, i * 3 + 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }, bm = c => new THREE.MeshBasicMaterial({ color: c, vertexColors: true }), box = new THREE.InstancedMesh(shade(new THREE.BoxGeometry(0.42, 0.36, 0.42)), bm(0xffffff), P.length), rb = new THREE.InstancedMesh(shade(mergeGeometries([new THREE.BoxGeometry(0.07, 0.366, 0.426), new THREE.BoxGeometry(0.426, 0.366, 0.07)])), bm(0xd6a64a), P.length), m4 = new THREE.Matrix4(), c = new THREE.Color(), cols2 = [0x8e1720, 0x1c4a2e, 0x22365f, 0xb08a4c, 0x4a2340, 0xe9dfcc];
     P.forEach(([x, y, z, a], k) => { m4.makeRotationY(a).setPosition(x, y, z); box.setMatrixAt(k, m4); rb.setMatrixAt(k, m4); box.setColorAt(k, c.setHex(cols2[(sr() * 6) | 0])); }); box.userData.noBake = rb.userData.noBake = true; wh.add(box, rb);
     const ar = new THREE.Shape(); ar.moveTo(-1.55, 0); ar.lineTo(1.55, 0); ar.lineTo(1.55, 2.2); ar.absarc(0, 2.2, 1.55, 0, Math.PI, false); ar.lineTo(-1.55, 0); const ho = new THREE.Path(); ho.moveTo(-1.28, 0); ho.lineTo(-1.28, 2.2); ho.absarc(0, 2.2, 1.28, Math.PI, 0, true); ho.lineTo(1.28, 0); ho.lineTo(-1.28, 0); ar.holes.push(ho); addMesh(G, new THREE.ExtrudeGeometry(ar, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 40 }), MAT.gold, 0, 0, -50.02); const sg = textSign(['MAGAZZINO REGALI'], 1.7, 0.26, { w: 768, h: 118 }); sg.position.set(0, 4.05, -49.9); G.add(sg); }
-  buildStarButton(G); buildMainBelt(G); buildFesta(G); buildFolla(G);
+  buildStarButton(G); buildMainBelt(G); buildFesta(G); buildFolla(G); buildPareti(G);
   floorPick(G, 0, -40, 23.6, 19.6);
 }

@@ -19,7 +19,7 @@ function sculpt(R, sc, bumps, blush, W = 96, H = 72) {
 // occhio: iride fotografata sotto una cornea lucida
 const EYES = new Map(), DEER_EYE = new THREE.MeshPhysicalMaterial({ color: 0x150b06, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.02 });
 function eyeMat(iris) {
-  if (EYES.has(iris)) return EYES.get(iris); const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.02 });
+  if (EYES.has(iris)) return EYES.get(iris); const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.02 }); m.userData.iris = iris;
   m.onBeforeCompile = sh => { sh.uniforms.tI = { value: TEX.iris }; sh.uniforms.uI = { value: new THREE.Color(iris) }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vN0;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vN0; uniform sampler2D tI; uniform vec3 uI;').replace('#include <map_fragment>', `{ vec3 n0 = normalize(vN0); float r = length(n0.xy) / 0.68; vec3 sc = mix(vec3(0.80, 0.77, 0.73), vec3(0.72, 0.42, 0.36), smoothstep(1.05, 1.75, r) * 0.55); float k = n0.z > 0.0 ? smoothstep(1.03, 0.94, r) : 0.0; vec3 tx = texture2D(tI, n0.xy / 1.36 + 0.5).rgb; vec3 ic = (uI * 1.5 + 0.03) * tx * 1.6; ic *= 0.55 + 0.7 * smoothstep(0.5, -0.6, n0.y); diffuseColor.rgb = mix(sc, ic, k); }`); };
   m.customProgramCacheKey = () => 'eye'; EYES.set(iris, m); return m;
@@ -132,8 +132,8 @@ class Character {
     // ombra morbida di contatto sotto i piedi
     this.blob = blobAt(this.root, 0, 0.008, 0.02, kind === 'santa' ? 1.0 : 0.62, kind === 'santa' ? 0.9 : 0.56);
   }
-  // da lontano, nel visore: un'istantanea al posto di tutto il corpo
-  setFar(f) { if (f === !!this.far) return; this.far = f; if (f && !this.lod) { this.lod = lodSnapshot(this.root, 0.014); this.root.add(this.lod); } this.hips.visible = !f; this.lod.visible = f; }
+  // da lontano, nel visore: una pelle sola e leggera al posto di tutto il corpo, mossa dalle stesse ossa
+  setFar(f) { if (f === !!this.far || !this.lontana) return; this.far = f; this.hips.visible = !f; this.pelle.forEach(o => { o.visible = !f; }); this.lontana.forEach(o => { o.visible = f; }); }
   headWorld(out) { return this.head.localToWorld(out.set(0, this.topY, 0)); }
   say(text, dur) { if (this.far) this.setFar(false); this.bubble.set(this.name, text, this.color); this.bubble.sprite.visible = true; this.talking = dur; this.talkDur = dur || 1; this.useBlips = !voice.speak(this, text); this.blipN = 0; this.blipT = 0; this.gestT = 0; if (/oh oh oh|ho ho|ah ah|ih ih/i.test(text)) this.laughT = 1.8; }
   hush() { if (this.bubble.sprite.visible) voice.stop(); this.bubble.sprite.visible = false; this.talking = 0; }
@@ -143,7 +143,7 @@ class Character {
   // molla smorzata: il cappello e le orecchie seguono il corpo con un attimo di ritardo
   addJiggle(obj, gain = 1, k = 60, c = 7) { this.jiggles.push({ obj, bx: obj.rotation.x, bz: obj.rotation.z, x: 0, z: 0, vx: 0, vz: 0, gain, k, c }); }
   update(dt, t, head) {
-    if (this.far) return;
+    if (this.far) { if ((this.salta = !this.salta)) { this.resto = dt; return; } dt += this.resto || 0; } // da lontano basta un fotogramma sì e uno no
     const P = this.p, s = this.scale, T = t + this.phase; let target = {};
     // camminata verso un punto
     if (this.walk) {
