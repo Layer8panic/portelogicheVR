@@ -51,7 +51,7 @@ Nel pannello ☰ scrivi il nome di chi gioca prima di partire, e premi **Nuovo g
 I dati restano solo nella pagina aperta: se la chiudi o la ricarichi si perdono, quindi scaricali prima. Non viene inviato niente a nessuno.
 
 ## Senza internet
-Con **Scarica per usarlo senza internet** (circa 60 MB, sulla pagina iniziale) il gioco resta nel visore o nel PC e poi parte anche se in classe la rete non va. Fallo una volta da ogni dispositivo, con la rete buona. Quando esce una versione nuova basta aprirlo collegati.
+Con **Scarica per usarlo senza internet** (circa 77 MB, sulla pagina iniziale) il gioco resta nel visore o nel PC e poi parte anche se in classe la rete non va. Fallo una volta da ogni dispositivo, con la rete buona. Quando esce una versione nuova basta aprirlo collegati.
 
 ## Comandi docente (pannello ☰ al PC)
 Salta a qualunque stazione, all'albero, al Laboratorio, al salotto o alla slitta; **⏭ Salta battuta** accorcia i dialoghi; attiva/disattiva musica, voci e movimento fluido; **🧹 Riordina** rimette a posto gli oggetti.
