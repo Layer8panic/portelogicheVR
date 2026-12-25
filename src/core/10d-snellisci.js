@@ -32,7 +32,7 @@ function snellisci() {
   if (!LITE || !MeshoptSimplifier.supported) return; const t0 = performance.now(), G0 = new Map(), s = new V3(); scene.updateMatrixWorld(true);
   const people = new Set([santa.root, ...elves.map(e => e.root)]);
   scene.traverse(o => {
-    if (!o.isMesh || !o.geometry || o.geometry.userData.keep || o.geometry.drawRange.count !== Infinity) return; let r = o; while (r.parent && r.parent !== scene) r = r.parent; o.matrixWorld.decompose(_v4, _q2, s); let k = Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)) || 1, n = 1;
+    if (!o.isMesh || !o.geometry || o.geometry.userData.keep || o.geometry.drawRange.count !== Infinity) return; let r = o; while (r.parent && r.parent !== scene) r = r.parent; o.matrixWorld.decompose(_v4, _q2, s); let k = Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)), n = 1; if (k < 0.2) k = 1; // ciò che adesso è nascosto e rimpicciolito a zero va misurato com'è quando si vede: altrimenti si sbriciola
     if (o.isInstancedMesh && !o.userData.fur) { const m = new THREE.Matrix4(); let q = 0; for (let i = 0; i < Math.min(o.count, 40); i++) { o.getMatrixAt(i, m); q = Math.max(q, m.getMaxScaleOnAxis()); } k *= q || 1; n = o.count; }
     const fur = o.userData.fur || o.userData.furred, mm = o.userData.err ? o.userData.err : people.has(r) ? (fur ? 0.0026 : 0.0011) : r === outdoor ? 0.05 : r === factoryGroup && n > 1 ? 0.0032 : r === factoryGroup || r === houseGroup ? 0.0022 : r === yardGroup || r === houseExt || r === team.group ? 0.004 : 0.0014, e = mm / k; G0.set(o.geometry, { e: Math.min(e, (G0.get(o.geometry) || { e: Infinity }).e), n: Math.max(n, (G0.get(o.geometry) || { n: 0 }).n), map: !!o.material.map || (G0.get(o.geometry) || {}).map, alto: r === factoryGroup && !o.isInstancedMesh });
   });

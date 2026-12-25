@@ -34,17 +34,25 @@ function skipLine() { if (game.cur && (Array.isArray(game.cur) || (game.cur.wait
 function travel(area, x, z, yaw, after, view) {
   loco.fade = 0.001; loco.pending = { area, x, z, yaw, after, ...view }; synth.play('magic', 0.5);
 }
+// a ogni reparto si arriva guardando la lavagna, ovunque fosse girata la testa un attimo prima
+function versoLavagna(st, x, z) { const b = st.frame.localToWorld(st.boardPose.pos.clone()); return Math.atan2(x - b.x, z - b.z); }
+// sullo schermo la testa non si gira da sola: dopo qualche secondo l'inquadratura passa alla macchina, a meno che chi gioca non l'abbia già spostata
+function mostraLavagna(st) {
+  const w = headPos(new V3()), T1 = controls.target.clone(), o = rig.worldToLocal(w.clone()), y = versoLavagna(st, w.x, w.z), pit = 0.03, T0 = rig.worldToLocal(new V3(w.x - Math.sin(y) * Math.cos(pit) * 0.05, w.y + Math.sin(pit) * 0.05, w.z - Math.cos(y) * Math.cos(pit) * 0.05)); controls.target.copy(T0); controls.update();
+  later(4.5, () => { if (game.phase !== 'play' || game.stIdx !== st.idx || renderer.xr.isPresenting || controls.target.distanceTo(T0) > 0.002) return; tween(1.3, u => { controls.target.lerpVectors(T0, T1, smooth(u)).sub(o).setLength(0.05).add(o); }); });
+}
 function applyTravel(p) {
   if (!p.stay) { tweens.length = 0; buio.b = 0; setArea(p.area); } game.pose = { area: p.area, x: p.x, z: p.z, yaw: p.yaw };
   // chi gioca seduto o è basso viene alzato quanto basta per arrivare ai comandi
   { const eye = renderer.xr.isPresenting ? headPos(_v4).y - rig.position.y : 0; rig.position.y = eye > 0.4 ? clamp(1.42 - eye, 0, 0.6) : 0; rig.updateMatrixWorld(true); }
   const h = headPos(_v4), cam = _v5; camera.getWorldDirection(cam); const curYaw = Math.atan2(-cam.x, -cam.z);
-  const dyaw = p.yaw - curYaw; const hx = h.x, hz = h.z, c = Math.cos(dyaw), s = Math.sin(dyaw);
+  const dyaw = (renderer.xr.isPresenting && p.guarda ? versoLavagna(p.guarda, p.x, p.z) : p.yaw) - curYaw; const hx = h.x, hz = h.z, c = Math.cos(dyaw), s = Math.sin(dyaw);
   const rx = rig.position.x - hx, rz = rig.position.z - hz; rig.position.x = hx + rx * c + rz * s; rig.position.z = hz - rx * s + rz * c; rig.rotation.y += dyaw;
   rig.updateMatrixWorld(true); headPos(_v4); rig.position.x += p.x - _v4.x; rig.position.z += p.z - _v4.z;
   for (const I of inters) if (I.held) { if (I.held.onRelease) I.held.onRelease(I); I.held = null; }
   // al PC si guarda da un passo più indietro e un poco in giù, così entrano insieme banco, macchina e albero
   if (!renderer.xr.isPresenting) { const F = p.area === 'factory', back = p.back ?? (F ? 0.6 : 0), side = p.side ?? (F && game.stIdx >= 0 ? 0.075 : 0), pit = p.pit ?? (F ? -0.2 : p.area === 'house' ? -0.1 : 0.06); rig.position.x += Math.sin(p.yaw) * back; rig.position.z += Math.cos(p.yaw) * back; camera.position.set(0, F ? 1.68 : 1.6, 0); rig.updateMatrixWorld(true); const w = headPos(_v4); controls.target.copy(rig.worldToLocal(_v5.set(w.x - Math.sin(p.yaw + side) * Math.cos(pit) * 0.05, w.y + Math.sin(pit) * 0.05, w.z - Math.cos(p.yaw + side) * Math.cos(pit) * 0.05))); controls.update(); }
+  if (p.guarda && !renderer.xr.isPresenting) mostraLavagna(p.guarda);
   relight(); if (p.after) p.after();
 }
 function setArea(a) {
@@ -88,7 +96,7 @@ function goStation(i) {
     game.phase = 'play'; st.stage = 'monta'; st.ready = false; placeStationCast(st); board.group.visible = true; board.group.scale.setScalar(1); board.place(st); board.update(st, 0, true); dono.enter(st); music.reparto(i);
     // prima si monta la porta logica nel quadro; la tabella comincia a riempirsi quando l'elfo ha spiegato A, B e Y
     runSeq([{ wait: 0.7 }, ...SCRIPT.stations[i].intro], () => { st.idleT = 0; });
-  });
+  }, { guarda: st });
 }
 /* ---------- il quadro parla: porta giusta, porta sbagliata, a metà strada, riavvio ---------- */
 function quadroMontato(st) {
